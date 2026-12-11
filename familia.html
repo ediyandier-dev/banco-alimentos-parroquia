@@ -70,7 +70,7 @@ function pintar(d) {
     <div class="card" style="background:var(--crema);text-align:center">
       <div class="nota">Próximo reparto</div>
       <div class="resp" style="text-transform:capitalize">${esc(fecha(d.viernes))}</div>
-      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en la parroquia"}</div>
+      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.ENTIDAD)}</div>
     </div>
     ${estado}
     <div id="avisos"></div>
@@ -86,6 +86,17 @@ function pintar(d) {
       <button class="btn bloque" id="btnNota">Enviar nota</button>
       ${d.notas && d.notas.length ? `<div><div class="nota" style="font-weight:700;margin-bottom:4px">Tus últimas notas</div>${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "✓ Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
     </div>
+    <details class="card" style="margin-top:12px;font-size:14px">
+      <summary style="cursor:pointer;font-weight:700">🔒 Tus datos y privacidad</summary>
+      <div class="pila" style="margin-top:8px;color:var(--tinta)">
+        <p style="margin:0"><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
+        <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes.</p>
+        <p style="margin:0"><b>Para qué:</b> solo para organizar el reparto de comida de los viernes. No se venden ni se comparten con nadie.</p>
+        <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña.</p>
+        <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras. Habla con ${esc(IG_CONFIG.CONTACTO_NOMBRE)}: <a href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>.</p>
+        <p class="nota" style="margin:0">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
+      </div>
+    </details>
     ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
     <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {

@@ -1,4 +1,4 @@
-# Banco de alimentos · Parroquia
+# Banco de alimentos · Asociación Centro Cristiano Talmíd
 
 App web para organizar el reparto de comida de cada viernes.
 
