@@ -63,32 +63,35 @@ $("#fAcceso").onsubmit = async (e) => {
   if (modoRegistro) {
     if (!codigo) { $("#accMsg").textContent = "Pon el código de invitación."; return; }
     if (!nombre) { $("#accMsg").textContent = "Pon tu nombre."; return; }
-    const { data: ok } = await sb.rpc("ig_invitacion_valida", { p_codigo: codigo });
-    if (!ok) { $("#accMsg").textContent = "Ese código no vale o ha caducado. Pide otro a un administrador."; return; }
-    localStorage.setItem("ig_nombre_pendiente", nombre);
-    localStorage.setItem("ig_codigo_inv", codigo);
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: new URL("index.html", location.href).href } });
+    const usuario = email.toLowerCase();
+    if (usuario.includes("@")) { $("#accMsg").textContent = "Pon un nombre de usuario, no un email (ej: roberto)."; return; }
+    const r = await llamarCuenta({ accion: "alta", codigo, usuario, nombre, password });
+    if (r.error) { $("#accMsg").textContent = r.error; return; }
+    const { error } = await sb.auth.signInWithPassword({ email: emailDe(usuario), password });
     if (error) { $("#accMsg").textContent = traducir(error.message); return; }
-    if (!data.session) { $("#accMsg").textContent = "Te hemos enviado un email. Confírmalo y vuelve aquí para entrar."; return; }
   } else {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const { error } = await sb.auth.signInWithPassword({ email: emailDe(email), password });
     if (error) { $("#accMsg").textContent = traducir(error.message); return; }
   }
   arrancar();
 };
+const DOMINIO_VOL = "vol.banco-alimentos.app";
+function emailDe(u) { u = u.trim().toLowerCase(); return u.includes("@") ? u : `${u}@${DOMINIO_VOL}`; }
+function usuarioDe(v) { return (v.email || "").includes("@") ? v.email : v.email ? v.email : ""; }
+async function llamarCuenta(body) {
+  const { data, error } = await sb.functions.invoke("ig-cuenta", { body });
+  if (error) { try { const j = await error.context.json(); return { error: j.error || "Error" }; } catch { return { error: "No se ha podido conectar. Inténtalo otra vez." }; } }
+  return data;
+}
 function traducir(m) {
-  if (/Invalid login/i.test(m)) return "Email o contraseña incorrectos.";
+  if (/Invalid login/i.test(m)) return "Usuario o contraseña incorrectos.";
   if (/not confirmed/i.test(m)) return "Confirma tu email antes de entrar (revisa tu correo).";
   if (/already registered/i.test(m)) return "Ese email ya tiene cuenta. Pulsa «Entrar».";
   if (/at least 6/i.test(m)) return "La contraseña necesita al menos 6 caracteres.";
   return m;
 }
 async function olvideClave() {
-  const email = $("#fAcceso").email.value.trim();
-  if (!email) { $("#accMsg").textContent = "Escribe tu email arriba y vuelve a pulsar «He olvidado mi contraseña»."; $("#fAcceso").email.focus(); return; }
-  $("#accMsg").textContent = "Enviando…";
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("index.html", location.href).href });
-  $("#accMsg").textContent = error ? traducir(error.message) : "Si ese email tiene cuenta, te llega un enlace para poner una contraseña nueva. Revisa también el correo no deseado.";
+  $("#accMsg").textContent = "Pide a un administrador que te ponga una contraseña nueva desde la pestaña Equipo. Luego podrás cambiarla tú.";
 }
 function pedirNuevaClave() {
   abrirModal(`<h2>Pon tu contraseña nueva</h2>
@@ -578,7 +581,7 @@ async function pintarHistorial() {
 
 /* ---------- EQUIPO ---------- */
 function enlaceInv(c) { return new URL("index.html?inv=" + c, location.href).href; }
-function mensajeInv(c) { return `Hola 👋 Te invito a ser voluntario del banco de alimentos de la parroquia.\n\n1. Entra aquí: ${enlaceInv(c)}\n2. Crea tu cuenta con tu email.\n3. Tu código de invitación es: ${c}\n\nEl código vale 7 días y solo sirve una vez.`; }
+function mensajeInv(c) { return `Hola 👋 Te invito a ser voluntario del banco de alimentos de la parroquia.\n\n1. Entra aquí: ${enlaceInv(c)}\n2. Pulsa «Crear cuenta» y elige un usuario y una contraseña (no hace falta email).\n3. Tu código de invitación es: ${c}\n\nEl código vale 7 días y solo sirve una vez.`; }
 async function pintarEquipo() {
   const adm = S.yo.es_admin;
   const [{ data, error }, invs] = await Promise.all([
@@ -602,12 +605,14 @@ async function pintarEquipo() {
         <button class="icono-btn" style="height:36px;width:36px" data-borinv="${esc(i.codigo)}" title="Anular">✕</button></div>`).join("")}</div>` : ""}
       ${usadas.length ? `<div class="nota">Últimos usados: ${usadas.map((i) => `${esc(i.codigo)} → ${esc(i.usado_por || "?")}`).join(" · ")}</div>` : ""}
     </div>` : `<div class="card" style="margin-bottom:12px"><p class="nota" style="margin:0">Para invitar a alguien, pide a un administrador que genere un código desde esta pestaña.</p></div>`}
+    <button class="btn sec bloque" id="btnMiClave" style="margin-bottom:12px">🔑 Cambiar mi contraseña</button>
     <div class="pila">
       ${data.map((v) => `<div class="card fam">
         <div class="fam-cab"><div class="nom"><h3>${esc(v.nombre)}</h3>
-          <div class="meta"><span class="tag">${esc(v.email || "")}</span>${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Sin acceso</span>` : ""}</div></div></div>
+          <div class="meta"><span class="tag">👤 ${esc(v.email || "")}</span>${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Sin acceso</span>` : ""}</div></div></div>
         ${adm && v.user_id !== S.yo.user_id ? `<div class="acciones">
           ${!v.aprobado ? `<button class="btn" data-ap="${v.user_id}">Dar acceso</button>` : `<button class="btn sec" data-adm="${v.user_id}" data-val="${!v.es_admin}">${v.es_admin ? "Quitar admin" : "Hacer admin"}</button>`}
+          <button class="btn sec" data-clave="${v.user_id}" data-nom="${esc(v.nombre)}">🔑</button>
           <button class="btn peligro" data-quitar="${v.user_id}">Quitar</button></div>` : ""}
       </div>`).join("")}
     </div>`;
@@ -618,6 +623,23 @@ async function pintarEquipo() {
     if (!confirm("¿Quitar el acceso a este voluntario?")) return;
     const { error } = await sb.from("ig_voluntarios").delete().eq("user_id", b.dataset.quitar);
     if (!falla(error)) pintarEquipo();
+  }));
+  $("#btnMiClave").onclick = pedirNuevaClave;
+  $$("[data-clave]").forEach((b) => (b.onclick = () => {
+    abrirModal(`<h2>Contraseña nueva para ${esc(b.dataset.nom)}</h2>
+      <form id="fClaveVol" class="pila">
+        <label class="campo">Contraseña nueva<input name="p" required minlength="6" autocomplete="off"></label>
+        <p class="nota" style="margin:0">Dísela en persona. Luego puede cambiarla desde Equipo → «Cambiar mi contraseña».</p>
+        <button class="btn bloque">Guardar</button>
+        <button type="button" class="btn sec bloque" data-cerrar>Cancelar</button>
+        <p class="nota" id="cvMsg" style="text-align:center"></p>
+      </form>`);
+    $("#fClaveVol").onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await llamarCuenta({ accion: "clave", user_id: b.dataset.clave, password: e.target.p.value });
+      if (r.error) { $("#cvMsg").textContent = r.error; return; }
+      cerrarModal(); toast("Contraseña cambiada ✓");
+    };
   }));
   if (!adm) return;
   $$("[data-copinv]").forEach((b) => (b.onclick = async () => { await navigator.clipboard.writeText(mensajeInv(b.dataset.copinv)); toast("Mensaje copiado"); }));
