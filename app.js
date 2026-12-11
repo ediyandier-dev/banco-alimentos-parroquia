@@ -61,7 +61,7 @@ $("#fAcceso").onsubmit = async (e) => {
   if (modoRegistro) {
     if (!nombre) { $("#accMsg").textContent = "Pon tu nombre."; return; }
     localStorage.setItem("ig_nombre_pendiente", nombre);
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre } } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: new URL("index.html", location.href).href } });
     if (error) { $("#accMsg").textContent = traducir(error.message); return; }
     if (!data.session) { $("#accMsg").textContent = "Te hemos enviado un email. Confírmalo y vuelve aquí para entrar."; return; }
   } else {
