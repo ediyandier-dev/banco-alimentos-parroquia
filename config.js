@@ -3,4 +3,5 @@ window.IG_CONFIG = {
   SUPABASE_URL: "https://irevyjzwijrvpwecdtsn.supabase.co",
   SUPABASE_KEY: "sb_publishable_vRDS7VFn_SgGcrERgLNYvQ_nz9pbkPD",
   NOMBRE: "Banco de alimentos · Parroquia",
+  VAPID_PUB: "BIF9-aoMKjgIYDWPI-Jv0FnEw7Zk2D6me6RteWAfIyitWnnko5xm68_dE3kLcL6YnhOfjMqID_hdFT0BxZqeUd8",
 };

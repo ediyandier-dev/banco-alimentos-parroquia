@@ -174,3 +174,9 @@ grant execute on function public.ig_es_admin() to authenticated;
 -- ---------- Notas de las familias (portal) ----------
 -- Ver migración iglesia_notas_familia: tabla ig_notas, función ig_portal_nota(codigo, texto)
 -- (máx. 10 notas/día por familia) e ig_portal_familia devuelve sus 5 últimas notas.
+
+-- ---------- Avisos push y códigos de invitación ----------
+-- Migraciones: iglesia_avisos_push (ig_push, ig_envios, ig_config privada, ig_portal_push_alta/baja,
+-- ig_sistema_avisos, ig_avisos_voluntario, ig_registrar_envio), iglesia_cron_jueves (pg_cron jueves 18:00 Madrid
+-- -> Edge Function ig-avisos) e iglesia_invitaciones_voluntarios (ig_invitaciones, ig_crear_invitacion,
+-- ig_registrarme(nombre, codigo)). Las claves VAPID privadas y el secreto del cron viven solo en ig_config.

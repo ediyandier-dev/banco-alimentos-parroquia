@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f6b4f">
 <meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi bolsa">
+<link rel="manifest" id="manif" href="data:application/json,{}">
 <title>Reparto de comida · Mi familia</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -69,6 +73,7 @@ function pintar(d) {
       <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en la parroquia"}</div>
     </div>
     ${estado}
+    <div id="avisos"></div>
     ${d.recogido ? "" : `
       <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? "¿Necesitas la bolsa este viernes?" : "¿Vienes a recoger tu bolsa este viernes?"}</p>
       <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
@@ -89,6 +94,7 @@ function pintar(d) {
     if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
     pintar(data);
   }));
+  pintarAvisos();
   caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; t.focus(); }));
   document.getElementById("btnNota").onclick = async (e) => {
     const texto = document.getElementById("txtNota").value.trim();
@@ -102,11 +108,63 @@ function pintar(d) {
   document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
+/* ---------- App instalable + avisos de los jueves ---------- */
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+let reg = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => (reg = r)).catch(() => {});
+
+function ponerManifest() {
+  const base = new URL(".", location.href).href;
+  const m = { name: "Mi bolsa · Reparto de comida", short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f6efe2", theme_color: "#2f6b4f", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
+}
+function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
+async function miSub() { const r = reg || (await navigator.serviceWorker.ready); return r.pushManager.getSubscription(); }
+
+async function pintarAvisos() {
+  const el = document.getElementById("avisos"); if (!el) return;
+  const caj = (html) => (el.innerHTML = `<div class="card pila" style="margin-top:12px;background:var(--azul-claro);border-color:#c5dcea">${html}</div>`);
+  if (!pushOK) {
+    if (esIOS && !instalada) return caj(`<b>🔔 Recibe el aviso cada jueves</b>
+      <ol style="margin:0;padding-left:20px;line-height:1.6">
+        <li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆️</span> de abajo.</li>
+        <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
+        <li>Abre <b>Mi bolsa</b> desde el icono y pulsa «Activar avisos».</li>
+      </ol>`);
+    return caj(`<b>🔔 Avisos</b><p class="nota" style="margin:0">Este navegador no permite avisos. Abre este enlace con Chrome o Safari.</p>`);
+  }
+  if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos cada jueves.</p>`);
+  let sub = null; try { sub = await miSub(); } catch {}
+  if (sub && Notification.permission === "granted") {
+    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">Cada jueves por la tarde te preguntaremos si vienes. Solo tienes que tocar el aviso.</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
+    document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
+    sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió
+    return;
+  }
+  caj(`<b>🔔 Que te avisemos cada jueves</b><p class="nota" style="margin:0">Te mandamos un aviso al móvil para que nos digas si vienes. Sin dar tu teléfono.</p><button class="btn bloque grande" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota" style="margin:0">Consejo: ${esIOS ? "toca Compartir ⬆️ y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
+  document.getElementById("btnAvisos").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Activando…";
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return pintarAvisos();
+      const r = reg || (await navigator.serviceWorker.ready);
+      const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(IG_CONFIG.VAPID_PUB) });
+      const { error } = await sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: s.toJSON() });
+      if (error) throw error;
+      pintarAvisos();
+    } catch (err) { console.error(err); alert("No se han podido activar los avisos. Inténtalo otra vez."); pintarAvisos(); }
+  };
+}
+
 async function cargar() {
   if (!codigo) return pedirCodigo();
   const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
   if (error || !data) { localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
   localStorage.setItem("ig_codigo", codigo);
+  if (new URLSearchParams(location.search).get("c") !== codigo) history.replaceState(null, "", location.pathname + "?c=" + codigo);
+  ponerManifest();
   pintar(data);
 }
 cargar();

@@ -8,7 +8,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const S = {
   yo: null, tab: "viernes", fecha: viernesBase(),
   familias: [], asis: {}, filtro: "todas", resp: "", q: "",
-  incluirPendientes: false, notas: [],
+  incluirPendientes: false, notas: [], push: new Set(), ultimoEnvio: null,
 };
 
 /* ---------- Fechas ---------- */
@@ -49,6 +49,7 @@ let modoRegistro = false;
 $("#btnModo").onclick = () => {
   modoRegistro = !modoRegistro;
   $("#campoNombre").classList.toggle("oculto", !modoRegistro);
+  $("#campoCodigo").classList.toggle("oculto", !modoRegistro);
   $("#btnAcceso").textContent = modoRegistro ? "Crear cuenta" : "Entrar";
   $("#btnModo").textContent = modoRegistro ? "Ya tengo cuenta. Entrar" : "¿Primera vez? Crear cuenta";
   $("#accSub").textContent = modoRegistro ? "Alta de voluntario" : "Acceso para voluntarios";
@@ -57,10 +58,15 @@ $("#btnModo").onclick = () => {
 $("#fAcceso").onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target), email = fd.get("email").trim(), password = fd.get("pass"), nombre = (fd.get("nombre") || "").trim();
+  const codigo = (fd.get("codigo") || "").trim().toUpperCase();
   $("#accMsg").textContent = "Un momento…";
   if (modoRegistro) {
+    if (!codigo) { $("#accMsg").textContent = "Pon el código de invitación."; return; }
     if (!nombre) { $("#accMsg").textContent = "Pon tu nombre."; return; }
+    const { data: ok } = await sb.rpc("ig_invitacion_valida", { p_codigo: codigo });
+    if (!ok) { $("#accMsg").textContent = "Ese código no vale o ha caducado. Pide otro a un administrador."; return; }
     localStorage.setItem("ig_nombre_pendiente", nombre);
+    localStorage.setItem("ig_codigo_inv", codigo);
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre }, emailRedirectTo: new URL("index.html", location.href).href } });
     if (error) { $("#accMsg").textContent = traducir(error.message); return; }
     if (!data.session) { $("#accMsg").textContent = "Te hemos enviado un email. Confírmalo y vuelve aquí para entrar."; return; }
@@ -79,25 +85,41 @@ function traducir(m) {
 }
 $$("[data-salir]").forEach((b) => (b.onclick = async () => { await sb.auth.signOut(); location.reload(); }));
 
+(() => {
+  const inv = new URLSearchParams(location.search).get("inv");
+  if (inv) { $("#btnModo").click(); $("#fAcceso").codigo.value = inv.toUpperCase(); }
+})();
 function mostrar(id) { ["vAcceso", "vPendiente", "vApp"].forEach((v) => $("#" + v).classList.toggle("oculto", v !== id)); }
 
 async function arrancar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return mostrar("vAcceso");
   let { data: yo } = await sb.from("ig_voluntarios").select("*").eq("user_id", session.user.id).maybeSingle();
-  if (!yo) {
-    const nombre = localStorage.getItem("ig_nombre_pendiente") || session.user.user_metadata?.nombre || session.user.email.split("@")[0];
-    const r = await sb.rpc("ig_registrarme", { p_nombre: nombre });
-    if (falla(r.error)) return mostrar("vAcceso");
-    yo = r.data; localStorage.removeItem("ig_nombre_pendiente");
+  const nombrePend = localStorage.getItem("ig_nombre_pendiente") || session.user.user_metadata?.nombre || yo?.nombre || "";
+  if ((!yo || !yo.aprobado) && localStorage.getItem("ig_codigo_inv")) {
+    const r = await sb.rpc("ig_registrarme", { p_nombre: nombrePend || session.user.email.split("@")[0], p_codigo: localStorage.getItem("ig_codigo_inv") });
+    localStorage.removeItem("ig_codigo_inv");
+    if (!r.error) { yo = r.data; localStorage.removeItem("ig_nombre_pendiente"); }
+  }
+  if (!yo || !yo.aprobado) {
+    mostrar("vPendiente");
+    const f = $("#fCodigo"); f.nombre.value = nombrePend;
+    const inv = new URLSearchParams(location.search).get("inv"); if (inv) f.codigo.value = inv.toUpperCase();
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      $("#codMsg").textContent = "Comprobando…";
+      const r = await sb.rpc("ig_registrarme", { p_nombre: f.nombre.value.trim(), p_codigo: f.codigo.value.trim().toUpperCase() });
+      if (r.error) { $("#codMsg").textContent = "Ese código no vale o ha caducado. Pide otro a un administrador."; return; }
+      arrancar();
+    };
+    return;
   }
   S.yo = yo;
-  if (!yo.aprobado) return mostrar("vPendiente");
   mostrar("vApp");
   $("#tituloApp").textContent = C.NOMBRE;
   $("#quien").textContent = yo.nombre + (yo.es_admin ? " · admin" : "");
   suscribir();
-  await Promise.all([cargarFamilias(), cargarNotas()]);
+  await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
   pintar();
 }
 
@@ -105,6 +127,35 @@ async function arrancar() {
 async function cargarFamilias() {
   const { data, error } = await sb.from("ig_familias").select("*").order("nombre");
   if (!falla(error)) S.familias = data;
+}
+async function cargarAvisos() {
+  const [p, e] = await Promise.all([
+    sb.from("ig_push").select("familia_id"),
+    sb.from("ig_envios").select("*").order("created_at", { ascending: false }).limit(1),
+  ]);
+  if (!p.error) S.push = new Set(p.data.map((x) => x.familia_id));
+  if (!e.error) S.ultimoEnvio = e.data[0] || null;
+}
+function bloqueAvisos() {
+  const n = activas().filter((f) => S.push.has(f.id)).length, tot = activas().length;
+  const u = S.ultimoEnvio;
+  return `<div class="card" style="margin-bottom:12px;background:var(--azul-claro);border-color:#c5dcea">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
+        <div class="nota">Aviso automático cada jueves a las 18:00 a quien no haya respondido.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
+      <button class="btn" id="btnAvisar" ${n ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
+    </div></div>`;
+}
+function enganchaAvisos() {
+  const b = $("#btnAvisar"); if (!b) return;
+  b.onclick = async () => {
+    if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que aún no han respondido?")) return;
+    b.disabled = true; b.textContent = "Enviando…";
+    const { data, error } = await sb.functions.invoke("ig-avisos", { body: {} });
+    if (falla(error)) { b.disabled = false; b.textContent = "Enviar aviso ahora"; return; }
+    toast(data.destinatarios ? `Aviso enviado a ${data.enviados} móvil${data.enviados === 1 ? "" : "es"}` : "Todas las familias con avisos ya han respondido");
+    await cargarAvisos(); pintar(false);
+  };
 }
 async function cargarNotas() {
   const { data, error } = await sb.from("ig_notas").select("*").eq("leida", false).order("created_at", { ascending: false });
@@ -201,6 +252,7 @@ async function pintarViernes(recargar = true) {
   $("#contenido").innerHTML = `
     ${selectorViernes()}
     ${bloqueNotas()}
+    ${S.fecha === viernesBase() ? bloqueAvisos() : ""}
     <div class="stats">
       <div class="stat verde"><b>${vienen.length}</b><span>Vienen</span></div>
       <div class="stat naranja"><b>${sinConf.length}</b><span>Sin confirmar</span></div>
@@ -217,7 +269,7 @@ async function pintarViernes(recargar = true) {
     <div class="pila" id="listaFam">
       ${lista.map(tarjetaViernes).join("") || `<div class="vacio">No hay familias en este filtro.</div>`}
     </div>`;
-  enganchaSelector(); enganchaNotas();
+  enganchaSelector(); enganchaNotas(); enganchaAvisos();
   $$("[data-filtro]").forEach((b) => (b.onclick = () => { S.filtro = b.dataset.filtro; pintarViernes(false); }));
   $("#selResp").onchange = (e) => { S.resp = e.target.value; pintarViernes(false); };
   $("#buscar").oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; pintarViernes(false).then(() => { const b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); }); };
@@ -249,6 +301,7 @@ function tarjetaViernes(f) {
           ${e.viene == null ? `<span class="tag aviso">Sin confirmar</span>` : ""}
           ${S.asis[f.id]?.confirmado_por_familia ? `<span class="tag ok">Confirmó la familia</span>` : ""}
           ${notasDe(f.id).length ? `<span class="tag ninos">📝 Nota nueva</span>` : ""}
+          ${S.push.has(f.id) ? `<span class="tag casa" title="Recibe avisos en el móvil">🔔</span>` : ""}
         </div>
         ${f.a_domicilio && f.direccion ? `<div class="nota" style="margin-top:6px">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
       </div>
@@ -377,7 +430,7 @@ function pintarFamilias() {
             <span class="tag">${f.adultos} ad. · ${f.ninos} niños</span>
             ${f.a_domicilio ? `<span class="tag casa">🏠 Domicilio</span>` : ""}
             ${f.responsable ? `<span class="tag">Contacto: ${esc(f.responsable)}</span>` : `<span class="tag aviso">Sin contacto</span>`}
-            ${!f.telefono ? `<span class="tag aviso">Sin teléfono</span>` : ""}
+            ${S.push.has(f.id) ? `<span class="tag casa">🔔 Avisos activados</span>` : `<span class="tag aviso">Sin avisos</span>`}
             ${!f.activa ? `<span class="tag aviso">De baja</span>` : ""}
             ${/\[verificar/.test(f.notas || "") ? `<span class="tag aviso">Revisar datos</span>` : ""}
             ${notasDe(f.id).length ? `<span class="tag ninos">📝 ${notasDe(f.id).length} nota${notasDe(f.id).length > 1 ? "s" : ""} nueva${notasDe(f.id).length > 1 ? "s" : ""}</span>` : ""}
@@ -402,14 +455,16 @@ function formFamilia(f) {
       </div>
       <label class="campo">Persona de contacto (voluntario)<input name="responsable" list="dlResp" value="${esc(f.responsable || "")}"></label>
       <datalist id="dlResp">${resps.map((r) => `<option>${esc(r)}</option>`).join("")}</datalist>
-      <label class="campo">Teléfono de la familia (WhatsApp)<input name="telefono" type="tel" inputmode="tel" value="${esc(f.telefono || "")}" placeholder="600 000 000"></label>
+      <label class="campo">Teléfono de la familia (opcional)<input name="telefono" type="tel" inputmode="tel" value="${esc(f.telefono || "")}" placeholder="600 000 000"></label>
       <label class="check"><input type="checkbox" name="a_domicilio" ${f.a_domicilio ? "checked" : ""}> Se le lleva la comida a casa</label>
       <label class="campo">Dirección (si es a domicilio)<input name="direccion" value="${esc(f.direccion || "")}"></label>
       <label class="campo">Notas<textarea name="notas" rows="2">${esc(f.notas || "")}</textarea></label>
       ${n ? "" : `<label class="check"><input type="checkbox" name="activa" ${f.activa ? "checked" : ""}> Familia activa (desmarca para darla de baja)</label>
       <div class="card" style="background:var(--crema)">
-        <div class="nota">Código para el portal de la familia</div>
-        <div class="codigo">${esc(f.codigo)}</div>
+        <div class="nota" style="font-weight:700">Portal de la familia</div>
+        <p class="nota" style="margin:4px 0 8px">Enséñale este QR el viernes: lo escanea con la cámara del móvil, entra en su portal y pulsa «Activar avisos». Así no necesitas su teléfono.</p>
+        <div id="qrFam" style="background:#fff;border-radius:12px;padding:10px;width:max-content;margin:0 auto"></div>
+        <div style="text-align:center;margin-top:8px"><span class="nota">Código:</span> <span class="codigo">${esc(f.codigo)}</span>${S.push.has(f.id) ? ` <span class="tag casa">🔔 Avisos activados</span>` : ""}</div>
         <div class="acciones" style="margin-top:10px">
           <button type="button" class="btn sec" id="btnCopiar">Copiar enlace</button>
           ${f.telefono ? `<a class="btn" style="text-decoration:none;text-align:center" href="${linkWa(f)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ""}
@@ -421,6 +476,7 @@ function formFamilia(f) {
       ${n ? "" : `<button type="button" class="btn peligro bloque" id="btnBorrar">Eliminar familia y su historial</button>`}
     </form>`);
   if (!n) {
+    try { const q = qrcode(0, "M"); q.addData(enlacePortal(f.codigo)); q.make(); $("#qrFam").innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: false }); } catch (err) { console.error(err); }
     sb.from("ig_notas").select("*").eq("familia_id", f.id).order("created_at", { ascending: false }).limit(10).then(({ data }) => {
       const el = $("#histNotas"); if (!el) return;
       el.innerHTML = data && data.length ? data.map((x) => `<div style="padding:6px 0;border-top:1px solid var(--linea);color:var(--tinta)">${esc(x.texto)}<div class="nota">${cuando(x.created_at)} · ${x.leida ? "leída" + (x.leida_por ? " por " + esc(x.leida_por) : "") : `<button type="button" class="enlace" data-leida-m="${x.id}">marcar leída</button>`}</div></div>`).join("") : "Todavía no ha enviado ninguna nota.";
@@ -475,29 +531,40 @@ async function pintarHistorial() {
 }
 
 /* ---------- EQUIPO ---------- */
+function enlaceInv(c) { return new URL("index.html?inv=" + c, location.href).href; }
+function mensajeInv(c) { return `Hola 👋 Te invito a ser voluntario del banco de alimentos de la parroquia.\n\n1. Entra aquí: ${enlaceInv(c)}\n2. Crea tu cuenta con tu email.\n3. Tu código de invitación es: ${c}\n\nEl código vale 7 días y solo sirve una vez.`; }
 async function pintarEquipo() {
-  const { data, error } = await sb.from("ig_voluntarios").select("*").order("aprobado").order("nombre");
-  if (falla(error)) return;
   const adm = S.yo.es_admin;
+  const [{ data, error }, invs] = await Promise.all([
+    sb.from("ig_voluntarios").select("*").order("aprobado").order("nombre"),
+    adm ? sb.from("ig_invitaciones").select("*").order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
+  ]);
+  if (falla(error)) return;
+  const ahora = new Date();
+  const activas = (invs.data || []).filter((i) => !i.usado_at && new Date(i.expira) > ahora);
+  const usadas = (invs.data || []).filter((i) => i.usado_at).slice(0, 5);
   $("#contenido").innerHTML = `
     <div class="titulo-sec"><h2>Equipo de voluntarios</h2></div>
-    <div class="card pila" style="margin-bottom:12px">
-      <b>Invitar a un voluntario</b>
-      <p class="nota" style="margin:0">Envíale este enlace. Se crea la cuenta y ${adm ? "tú la apruebas aquí" : "un admin la aprueba"}.</p>
-      <button class="btn sec" id="btnInv">Copiar enlace del panel</button>
-      <b style="margin-top:8px">Portal de las familias</b>
-      <p class="nota" style="margin:0">Cada familia tiene su enlace personal (en su ficha). Con él confirman si vienen el viernes.</p>
-    </div>
+    ${adm ? `<div class="card pila" style="margin-bottom:12px">
+      <b>➕ Invitar a un voluntario</b>
+      <p class="nota" style="margin:0">La app genera un código de un solo uso que vale 7 días. Con él, la persona crea su cuenta y entra directamente.</p>
+      <label class="check"><input type="checkbox" id="chkAdm"> Que también sea administrador</label>
+      <button class="btn" id="btnGenInv">Generar código</button>
+      <div id="invNuevo"></div>
+      ${activas.length ? `<div><div class="nota" style="font-weight:700;margin:6px 0 2px">Códigos sin usar</div>${activas.map((i) => `<div class="prod"><span class="n"><span class="codigo" style="font-size:16px;padding:3px 8px">${esc(i.codigo)}</span> ${i.hacer_admin ? `<span class="tag ok">Admin</span>` : ""}<div class="nota">Caduca el ${new Date(i.expira).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div></span>
+        <button class="icono-btn" style="height:36px;width:36px" data-copinv="${esc(i.codigo)}" title="Copiar mensaje">📋</button>
+        <button class="icono-btn" style="height:36px;width:36px" data-borinv="${esc(i.codigo)}" title="Anular">✕</button></div>`).join("")}</div>` : ""}
+      ${usadas.length ? `<div class="nota">Últimos usados: ${usadas.map((i) => `${esc(i.codigo)} → ${esc(i.usado_por || "?")}`).join(" · ")}</div>` : ""}
+    </div>` : `<div class="card" style="margin-bottom:12px"><p class="nota" style="margin:0">Para invitar a alguien, pide a un administrador que genere un código desde esta pestaña.</p></div>`}
     <div class="pila">
       ${data.map((v) => `<div class="card fam">
         <div class="fam-cab"><div class="nom"><h3>${esc(v.nombre)}</h3>
-          <div class="meta"><span class="tag">${esc(v.email || "")}</span>${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Pendiente</span>` : ""}</div></div></div>
+          <div class="meta"><span class="tag">${esc(v.email || "")}</span>${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Sin acceso</span>` : ""}</div></div></div>
         ${adm && v.user_id !== S.yo.user_id ? `<div class="acciones">
-          ${!v.aprobado ? `<button class="btn" data-ap="${v.user_id}">Aprobar</button>` : `<button class="btn sec" data-adm="${v.user_id}" data-val="${!v.es_admin}">${v.es_admin ? "Quitar admin" : "Hacer admin"}</button>`}
+          ${!v.aprobado ? `<button class="btn" data-ap="${v.user_id}">Dar acceso</button>` : `<button class="btn sec" data-adm="${v.user_id}" data-val="${!v.es_admin}">${v.es_admin ? "Quitar admin" : "Hacer admin"}</button>`}
           <button class="btn peligro" data-quitar="${v.user_id}">Quitar</button></div>` : ""}
       </div>`).join("")}
     </div>`;
-  $("#btnInv").onclick = async () => { await navigator.clipboard.writeText(new URL("index.html", location.href).href); toast("Enlace copiado"); };
   const upd = async (id, cambios) => { const { error } = await sb.from("ig_voluntarios").update(cambios).eq("user_id", id); if (!falla(error)) pintarEquipo(); };
   $$("[data-ap]").forEach((b) => (b.onclick = () => upd(b.dataset.ap, { aprobado: true })));
   $$("[data-adm]").forEach((b) => (b.onclick = () => upd(b.dataset.adm, { es_admin: b.dataset.val === "true" })));
@@ -506,6 +573,21 @@ async function pintarEquipo() {
     const { error } = await sb.from("ig_voluntarios").delete().eq("user_id", b.dataset.quitar);
     if (!falla(error)) pintarEquipo();
   }));
+  if (!adm) return;
+  $$("[data-copinv]").forEach((b) => (b.onclick = async () => { await navigator.clipboard.writeText(mensajeInv(b.dataset.copinv)); toast("Mensaje copiado"); }));
+  $$("[data-borinv]").forEach((b) => (b.onclick = async () => { const { error } = await sb.from("ig_invitaciones").delete().eq("codigo", b.dataset.borinv); if (!falla(error)) pintarEquipo(); }));
+  $("#btnGenInv").onclick = async () => {
+    const { data: c, error } = await sb.rpc("ig_crear_invitacion", { p_admin: $("#chkAdm").checked });
+    if (falla(error)) return;
+    await pintarEquipo();
+    $("#invNuevo").innerHTML = `<div class="card" style="background:var(--verde-claro);border-color:#c7dfcf;text-align:center">
+      <div class="nota">Código nuevo</div><div class="codigo" style="font-size:30px;margin:6px 0">${esc(c)}</div>
+      <div class="acciones" style="justify-content:center;flex-wrap:wrap">
+        <button class="btn sec" id="btnCopInv">📋 Copiar mensaje</button>
+        <a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(mensajeInv(c))}">💬 Enviar por WhatsApp</a>
+      </div></div>`;
+    $("#btnCopInv").onclick = async () => { await navigator.clipboard.writeText(mensajeInv(c)); toast("Mensaje copiado"); };
+  };
 }
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") mostrar("vAcceso"); });

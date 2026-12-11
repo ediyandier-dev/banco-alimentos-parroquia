@@ -21,6 +21,9 @@
     <h1>Banco de alimentos</h1>
     <p class="sub" id="accSub">Acceso para voluntarios</p>
     <form id="fAcceso" class="pila">
+      <label class="campo oculto" id="campoCodigo">Código de invitación
+        <input name="codigo" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Te lo da un administrador" style="letter-spacing:.15em;font-weight:700;text-transform:uppercase">
+      </label>
       <label class="campo oculto" id="campoNombre">Tu nombre
         <input name="nombre" autocomplete="name" placeholder="Ej: Roberto">
       </label>
@@ -41,9 +44,15 @@
 <section id="vPendiente" class="acceso oculto">
   <div class="card" style="text-align:center">
     <img src="icon.svg" class="logo" alt="">
-    <h1>Cuenta pendiente</h1>
-    <p class="sub">Un administrador tiene que aprobar tu acceso. Avísale y vuelve a entrar.</p>
-    <button class="btn sec bloque" data-salir>Salir</button>
+    <h1>Falta tu código</h1>
+    <p class="sub">Para entrar como voluntario necesitas el código de invitación que te da un administrador desde la app.</p>
+    <form id="fCodigo" class="pila" style="text-align:left">
+      <label class="campo">Código de invitación<input name="codigo" required maxlength="6" autocomplete="off" autocapitalize="characters" style="letter-spacing:.15em;font-weight:700;text-transform:uppercase;text-align:center"></label>
+      <label class="campo">Tu nombre<input name="nombre" required autocomplete="name"></label>
+      <button class="btn bloque">Entrar</button>
+      <p class="nota" id="codMsg" style="text-align:center"></p>
+    </form>
+    <button class="btn sec bloque" data-salir style="margin-top:10px">Salir</button>
   </div>
 </section>
 
@@ -69,6 +78,7 @@
 <div id="modal" class="modal oculto"><div class="hoja" id="modalHoja"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
