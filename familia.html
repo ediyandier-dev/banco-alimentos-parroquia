@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b4f">
+<meta name="robots" content="noindex">
+<title>Reparto de comida · Mi familia</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .grande{font-size:19px;padding:16px}
+  .resp{font-size:22px;font-weight:800;margin:6px 0 2px}
+  .estado{border-radius:14px;padding:14px;text-align:center;font-weight:700}
+  .estado.si{background:var(--verde-claro);color:var(--verde)}
+  .estado.no{background:var(--rojo-claro);color:var(--rojo)}
+  .estado.pend{background:var(--naranja-claro);color:#8a4d12}
+</style>
+</head>
+<body>
+<section class="acceso">
+  <div class="card pila" id="caja">
+    <img src="icon.svg" class="logo" alt="">
+    <h1>Reparto de comida</h1>
+    <p class="sub">Cargando…</p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
+const caja = document.getElementById("caja");
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fecha = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
+
+function pedirCodigo(msg = "") {
+  caja.innerHTML = `
+    <img src="icon.svg" class="logo" alt="">
+    <h1>Reparto de comida</h1>
+    <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
+    <form id="f" class="pila">
+      <input class="buscar grande" name="c" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.2em;font-weight:700" required>
+      <button class="btn bloque grande">Entrar</button>
+      <p class="nota" style="text-align:center;color:var(--rojo)">${esc(msg)}</p>
+    </form>`;
+  document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
+}
+
+function pintar(d) {
+  const estado = d.recogido
+    ? `<div class="estado si">✓ ${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</div>`
+    : d.viene === true ? `<div class="estado si">✓ Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</div>`
+    : d.viene === false ? `<div class="estado no">Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`
+    : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
+  caja.innerHTML = `
+    <img src="icon.svg" class="logo" alt="">
+    <p class="sub" style="margin:0">Hola,</p>
+    <h1 style="margin-bottom:8px">${esc(d.nombre)}</h1>
+    <div class="card" style="background:var(--crema);text-align:center">
+      <div class="nota">Próximo reparto</div>
+      <div class="resp" style="text-transform:capitalize">${esc(fecha(d.viernes))}</div>
+      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en la parroquia"}</div>
+    </div>
+    ${estado}
+    ${d.recogido ? "" : `
+      <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? "¿Necesitas la bolsa este viernes?" : "¿Vienes a recoger tu bolsa este viernes?"}</p>
+      <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
+      <button class="btn sec bloque grande" data-v="0">No, esta semana no</button>`}
+    ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
+    <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
+  caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
+    if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
+    pintar(data);
+  }));
+  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
+}
+
+async function cargar() {
+  if (!codigo) return pedirCodigo();
+  const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
+  if (error || !data) { localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
+  localStorage.setItem("ig_codigo", codigo);
+  pintar(data);
+}
+cargar();
+</script>
+</body>
+</html>

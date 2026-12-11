@@ -1,0 +1,476 @@
+/* Banco de alimentos · Panel de voluntarios */
+const C = window.IG_CONFIG;
+const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const S = {
+  yo: null, tab: "viernes", fecha: viernesBase(),
+  familias: [], asis: {}, filtro: "todas", resp: "", q: "",
+  incluirPendientes: false,
+};
+
+/* ---------- Fechas ---------- */
+function hoyMadrid() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return new Date(p + "T12:00:00");
+}
+function iso(d) { return d.toISOString().slice(0, 10); }
+function viernesBase() { const d = hoyMadrid(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return iso(d); }
+function sumarDias(f, n) { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); }
+function aViernes(f) { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return iso(d); }
+function fechaLarga(f) { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }); }
+function fechaCorta(f) { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }); }
+function etiquetaFecha(f) {
+  const v = viernesBase();
+  if (f === v) return iso(hoyMadrid()) === v ? "Hoy" : "Próximo viernes";
+  return f < v ? "Viernes pasado" : "Viernes futuro";
+}
+
+/* ---------- Utilidades ---------- */
+function toast(t) {
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+function falla(error) { if (error) { console.error(error); toast("Error: " + (error.message || error)); return true; } return false; }
+function enlacePortal(codigo) { return new URL("familia.html?c=" + codigo, location.href).href; }
+function telWa(t) { let n = String(t || "").replace(/\D/g, ""); if (n.length === 9) n = "34" + n; return n; }
+function linkWa(f) {
+  const txt = `Hola ${f.nombre.split(" ")[0]} 👋. Para el reparto de comida del viernes, confirma aquí si vienes a recoger tu bolsa: ${enlacePortal(f.codigo)}`;
+  return `https://wa.me/${telWa(f.telefono)}?text=${encodeURIComponent(txt)}`;
+}
+function abrirModal(html) { $("#modalHoja").innerHTML = html; $("#modal").classList.remove("oculto"); }
+function cerrarModal() { $("#modal").classList.add("oculto"); }
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" || e.target.closest("[data-cerrar]")) cerrarModal(); });
+
+/* ---------- Acceso ---------- */
+let modoRegistro = false;
+$("#btnModo").onclick = () => {
+  modoRegistro = !modoRegistro;
+  $("#campoNombre").classList.toggle("oculto", !modoRegistro);
+  $("#btnAcceso").textContent = modoRegistro ? "Crear cuenta" : "Entrar";
+  $("#btnModo").textContent = modoRegistro ? "Ya tengo cuenta. Entrar" : "¿Primera vez? Crear cuenta";
+  $("#accSub").textContent = modoRegistro ? "Alta de voluntario" : "Acceso para voluntarios";
+  $("#accMsg").textContent = "";
+};
+$("#fAcceso").onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target), email = fd.get("email").trim(), password = fd.get("pass"), nombre = (fd.get("nombre") || "").trim();
+  $("#accMsg").textContent = "Un momento…";
+  if (modoRegistro) {
+    if (!nombre) { $("#accMsg").textContent = "Pon tu nombre."; return; }
+    localStorage.setItem("ig_nombre_pendiente", nombre);
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre } } });
+    if (error) { $("#accMsg").textContent = traducir(error.message); return; }
+    if (!data.session) { $("#accMsg").textContent = "Te hemos enviado un email. Confírmalo y vuelve aquí para entrar."; return; }
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { $("#accMsg").textContent = traducir(error.message); return; }
+  }
+  arrancar();
+};
+function traducir(m) {
+  if (/Invalid login/i.test(m)) return "Email o contraseña incorrectos.";
+  if (/not confirmed/i.test(m)) return "Confirma tu email antes de entrar (revisa tu correo).";
+  if (/already registered/i.test(m)) return "Ese email ya tiene cuenta. Pulsa «Entrar».";
+  if (/at least 6/i.test(m)) return "La contraseña necesita al menos 6 caracteres.";
+  return m;
+}
+$$("[data-salir]").forEach((b) => (b.onclick = async () => { await sb.auth.signOut(); location.reload(); }));
+
+function mostrar(id) { ["vAcceso", "vPendiente", "vApp"].forEach((v) => $("#" + v).classList.toggle("oculto", v !== id)); }
+
+async function arrancar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return mostrar("vAcceso");
+  let { data: yo } = await sb.from("ig_voluntarios").select("*").eq("user_id", session.user.id).maybeSingle();
+  if (!yo) {
+    const nombre = localStorage.getItem("ig_nombre_pendiente") || session.user.user_metadata?.nombre || session.user.email.split("@")[0];
+    const r = await sb.rpc("ig_registrarme", { p_nombre: nombre });
+    if (falla(r.error)) return mostrar("vAcceso");
+    yo = r.data; localStorage.removeItem("ig_nombre_pendiente");
+  }
+  S.yo = yo;
+  if (!yo.aprobado) return mostrar("vPendiente");
+  mostrar("vApp");
+  $("#tituloApp").textContent = C.NOMBRE;
+  $("#quien").textContent = yo.nombre + (yo.es_admin ? " · admin" : "");
+  suscribir();
+  await cargarFamilias();
+  pintar();
+}
+
+/* ---------- Datos ---------- */
+async function cargarFamilias() {
+  const { data, error } = await sb.from("ig_familias").select("*").order("nombre");
+  if (!falla(error)) S.familias = data;
+}
+async function cargarAsistencias(fecha) {
+  const { data, error } = await sb.from("ig_asistencias").select("*").eq("fecha", fecha);
+  if (falla(error)) return;
+  S.asis = Object.fromEntries(data.map((a) => [a.familia_id, a]));
+}
+async function guardarAsis(fid, cambios) {
+  const prev = S.asis[fid] || { familia_id: fid, fecha: S.fecha, viene: null, recogido: false };
+  S.asis[fid] = { ...prev, ...cambios };
+  pintarViernes(false);
+  const { error } = await sb.from("ig_asistencias").upsert({ familia_id: fid, fecha: S.fecha, viene: S.asis[fid].viene, recogido: S.asis[fid].recogido, recogido_at: S.asis[fid].recogido ? new Date().toISOString() : null, marcado_por: S.yo.nombre }, { onConflict: "familia_id,fecha" });
+  if (falla(error)) { S.asis[fid] = prev; pintarViernes(false); }
+}
+let tRT;
+function suscribir() {
+  sb.channel("ig-asis").on("postgres_changes", { event: "*", schema: "public", table: "ig_asistencias" }, () => {
+    clearTimeout(tRT);
+    tRT = setTimeout(async () => { if (S.tab === "viernes" || S.tab === "reparto") { await cargarAsistencias(S.fecha); pintar(false); } }, 400);
+  }).subscribe();
+}
+
+/* ---------- Navegación ---------- */
+$$(".tabs button").forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; $$(".tabs button").forEach((x) => x.classList.toggle("activo", x === b)); pintar(); window.scrollTo(0, 0); }));
+async function pintar(recargar = true) {
+  const t = S.tab;
+  if (t === "viernes") return pintarViernes(recargar);
+  if (t === "reparto") return pintarReparto(recargar);
+  if (t === "familias") return pintarFamilias();
+  if (t === "historial") return pintarHistorial();
+  if (t === "equipo") return pintarEquipo();
+}
+function selectorViernes() {
+  return `<div class="viernes-sel">
+    <button class="btn-redondo" data-sem="-7" aria-label="Viernes anterior">‹</button>
+    <div class="fecha"><small>${etiquetaFecha(S.fecha)}</small>${esc(fechaLarga(S.fecha))}<input type="date" value="${S.fecha}" id="inFecha"></div>
+    <button class="btn-redondo" data-sem="7" aria-label="Viernes siguiente">›</button>
+  </div>`;
+}
+function enganchaSelector() {
+  $$("[data-sem]").forEach((b) => (b.onclick = () => { S.fecha = sumarDias(S.fecha, +b.dataset.sem); pintar(); }));
+  $("#inFecha").onchange = (e) => { if (e.target.value) { S.fecha = aViernes(e.target.value); pintar(); } };
+}
+const activas = () => S.familias.filter((f) => f.activa);
+const estado = (f) => S.asis[f.id] || { viene: null, recogido: false };
+
+/* ---------- VIERNES ---------- */
+async function pintarViernes(recargar = true) {
+  if (recargar) await cargarAsistencias(S.fecha);
+  const fams = activas();
+  const vienen = fams.filter((f) => estado(f).viene === true);
+  const noVienen = fams.filter((f) => estado(f).viene === false);
+  const sinConf = fams.filter((f) => estado(f).viene == null);
+  const entregadas = fams.filter((f) => estado(f).recogido);
+  const casa = fams.filter((f) => f.a_domicilio && estado(f).viene !== false);
+  const objetivo = Math.max(vienen.length, entregadas.length) || 1;
+  const resps = [...new Set(fams.map((f) => f.responsable).filter(Boolean))].sort();
+
+  let lista = fams;
+  if (S.filtro === "pendientes") lista = lista.filter((f) => estado(f).viene !== false && !estado(f).recogido);
+  if (S.filtro === "sinconf") lista = sinConf;
+  if (S.filtro === "casa") lista = casa;
+  if (S.filtro === "entregadas") lista = entregadas;
+  if (S.resp) lista = lista.filter((f) => f.responsable === S.resp);
+  if (S.q) lista = lista.filter((f) => f.nombre.toLowerCase().includes(S.q.toLowerCase()));
+  const orden = (f) => (estado(f).recogido ? 3 : estado(f).viene === false ? 4 : estado(f).viene == null ? 2 : 1);
+  lista = [...lista].sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+
+  const chip = (k, t) => `<button class="chip ${S.filtro === k ? "activo" : ""}" data-filtro="${k}">${t}</button>`;
+  $("#contenido").innerHTML = `
+    ${selectorViernes()}
+    <div class="stats">
+      <div class="stat verde"><b>${vienen.length}</b><span>Vienen</span></div>
+      <div class="stat naranja"><b>${sinConf.length}</b><span>Sin confirmar</span></div>
+      <div class="stat rojo"><b>${noVienen.length}</b><span>No vienen</span></div>
+      <div class="stat azul"><b>${casa.length}</b><span>A domicilio</span></div>
+    </div>
+    <div class="nota" style="margin:0 2px 6px"><b>${entregadas.length}</b> de ${vienen.length} bolsas entregadas</div>
+    <div class="barra"><i style="width:${Math.min(100, (entregadas.length / objetivo) * 100)}%"></i></div>
+    <div class="filtros">
+      ${chip("todas", "Todas")}${chip("pendientes", "Por entregar")}${chip("sinconf", "Sin confirmar")}${chip("casa", "🏠 Domicilio")}${chip("entregadas", "✓ Entregadas")}
+      <select class="chip" id="selResp"><option value="">Contacto: todos</option>${resps.map((r) => `<option ${S.resp === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
+    </div>
+    <input class="buscar" id="buscar" placeholder="Buscar familia…" value="${esc(S.q)}">
+    <div class="pila" id="listaFam">
+      ${lista.map(tarjetaViernes).join("") || `<div class="vacio">No hay familias en este filtro.</div>`}
+    </div>`;
+  enganchaSelector();
+  $$("[data-filtro]").forEach((b) => (b.onclick = () => { S.filtro = b.dataset.filtro; pintarViernes(false); }));
+  $("#selResp").onchange = (e) => { S.resp = e.target.value; pintarViernes(false); };
+  $("#buscar").oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; pintarViernes(false).then(() => { const b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); }); };
+  $$("[data-viene]").forEach((b) => (b.onclick = () => {
+    const fid = +b.dataset.fid, v = b.dataset.viene === "si";
+    const actual = estado({ id: fid }).viene;
+    guardarAsis(fid, { viene: actual === v ? null : v, ...(v ? {} : { recogido: false }) });
+  }));
+  $$("[data-entrega]").forEach((b) => (b.onclick = () => {
+    const fid = +b.dataset.fid, r = !estado({ id: fid }).recogido;
+    guardarAsis(fid, { recogido: r, ...(r ? { viene: true } : {}) });
+    if (r) toast("Bolsa entregada ✓");
+  }));
+}
+function tarjetaViernes(f) {
+  const e = estado(f);
+  const cls = e.recogido ? "hecha" : e.viene === false ? "no-viene" : "";
+  const personas = f.adultos + f.ninos;
+  const txtEntrega = e.recogido ? (f.a_domicilio ? "✓ Llevada a casa" : "✓ Entregada") : (f.a_domicilio ? "Marcar llevada" : "Marcar entregada");
+  return `<div class="card fam ${cls}">
+    <div class="fam-cab">
+      <div class="nom">
+        <h3>${esc(f.nombre)}</h3>
+        <div class="meta">
+          <span class="tag">${personas} pers. · ${f.adultos} ad.</span>
+          ${f.ninos ? `<span class="tag ninos">🧒 ${f.ninos} niño${f.ninos > 1 ? "s" : ""} · extra leche/yogur</span>` : ""}
+          ${f.a_domicilio ? `<span class="tag casa">🏠 A domicilio</span>` : ""}
+          ${f.responsable ? `<span class="tag">Contacto: ${esc(f.responsable)}</span>` : `<span class="tag aviso">Sin contacto</span>`}
+          ${e.viene == null ? `<span class="tag aviso">Sin confirmar</span>` : ""}
+          ${S.asis[f.id]?.confirmado_por_familia ? `<span class="tag ok">Confirmó la familia</span>` : ""}
+        </div>
+        ${f.a_domicilio && f.direccion ? `<div class="nota" style="margin-top:6px">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
+      </div>
+    </div>
+    <div class="acciones">
+      <div class="seg">
+        <button class="si ${e.viene === true ? "activo" : ""}" data-viene="si" data-fid="${f.id}">Viene</button>
+        <button class="no ${e.viene === false ? "activo" : ""}" data-viene="no" data-fid="${f.id}">No</button>
+      </div>
+      <button class="btn-entrega ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}">${txtEntrega}</button>
+      ${f.telefono ? `<a class="icono-btn" href="${linkWa(f)}" target="_blank" rel="noopener" title="Enviar WhatsApp">💬</a>` : ""}
+    </div>
+  </div>`;
+}
+
+/* ---------- REPARTO ---------- */
+const PASO = (u) => (/^(kg|l|litros?)$/i.test(u.trim()) ? 0.1 : 1);
+const fmt = (n, u) => (PASO(u) < 1 ? (Math.round(n * 10) / 10).toLocaleString("es-ES") : Math.round(n).toLocaleString("es-ES")) + " " + u;
+function repartoMayorResto(unidades, pesos) {
+  const total = pesos.reduce((a, b) => a + b, 0);
+  if (!total) return pesos.map(() => 0);
+  const exactos = pesos.map((p) => (unidades * p) / total);
+  const base = exactos.map(Math.floor);
+  let resto = unidades - base.reduce((a, b) => a + b, 0);
+  exactos.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (resto > 0) { base[i]++; resto--; } });
+  return base;
+}
+async function pintarReparto(recargar = true) {
+  if (recargar) await cargarAsistencias(S.fecha);
+  const { data: prods, error } = await sb.from("ig_productos").select("*").eq("fecha", S.fecha).order("para_ninos").order("created_at");
+  if (falla(error)) return;
+  const bolsasFam = activas().filter((f) => estado(f).viene === true || estado(f).recogido || (S.incluirPendientes && estado(f).viene == null));
+  const B = bolsasFam.length;
+  const conNinos = bolsasFam.filter((f) => f.ninos > 0).sort((a, b) => b.ninos - a.ninos || a.nombre.localeCompare(b.nombre));
+  const K = conNinos.reduce((a, f) => a + f.ninos, 0);
+  const generales = prods.filter((p) => !p.para_ninos), infantiles = prods.filter((p) => p.para_ninos);
+
+  const lineasBolsa = generales.map((p) => {
+    const paso = PASO(p.unidad), uds = Math.round(p.cantidad / paso);
+    if (!B) return `<li>${esc(p.nombre)}: —</li>`;
+    const por = Math.floor(uds / B), sobra = uds - por * B;
+    if (por === 0) return `<li><b>${esc(p.nombre)}</b>: no llega para todas. ${fmt(sobra * paso, p.unidad)} para ${sobra} bolsas (prioridad: familias más grandes).</li>`;
+    return `<li><b>${fmt(por * paso, p.unidad)}</b> de ${esc(p.nombre)}${sobra ? ` <span class="nota">(sobran ${fmt(sobra * paso, p.unidad)})</span>` : ""}</li>`;
+  }).join("");
+
+  let tablaNinos = "";
+  if (infantiles.length) {
+    if (!K) tablaNinos = `<p class="nota">Ninguna familia de esta semana tiene niños. Reparte estos productos como el resto.</p>`;
+    else {
+      const repartos = infantiles.map((p) => { const paso = PASO(p.unidad); return repartoMayorResto(Math.round(p.cantidad / paso), conNinos.map((f) => f.ninos)).map((u) => u * paso); });
+      tablaNinos = `<table class="t"><thead><tr><th>Familia</th><th>Niños</th>${infantiles.map((p) => `<th>${esc(p.nombre)}</th>`).join("")}</tr></thead><tbody>
+        ${conNinos.map((f, i) => `<tr><td>${esc(f.nombre)}</td><td>${f.ninos}</td>${infantiles.map((p, j) => `<td><b>${fmt(repartos[j][i], p.unidad)}</b></td>`).join("")}</tr>`).join("")}
+      </tbody></table>`;
+    }
+  }
+
+  $("#contenido").innerHTML = `
+    ${selectorViernes()}
+    <div class="stats">
+      <div class="stat verde"><b>${B}</b><span>Bolsas</span></div>
+      <div class="stat naranja"><b>${conNinos.length}</b><span>Con niños</span></div>
+      <div class="stat naranja"><b>${K}</b><span>Niños total</span></div>
+      <div class="stat azul"><b>${bolsasFam.filter((f) => f.a_domicilio).length}</b><span>A domicilio</span></div>
+    </div>
+    <label class="check no-print"><input type="checkbox" id="chkPend" ${S.incluirPendientes ? "checked" : ""}> Contar también las familias sin confirmar</label>
+
+    <div class="card pila no-print">
+      <h3>¿Qué comida ha llegado?</h3>
+      <form id="fProd" class="prod-form">
+        <input class="buscar" style="margin:0" name="nombre" placeholder="Producto (ej: Arroz)" required list="dlProd">
+        <input class="buscar" style="margin:0" name="cantidad" type="number" step="0.1" min="0" placeholder="Cantidad" required inputmode="decimal">
+        <select class="buscar" style="margin:0" name="unidad"><option>uds</option><option>kg</option><option>l</option><option>paquetes</option><option>latas</option><option>bricks</option></select>
+        <label class="check ancho"><input type="checkbox" name="ninos"> Es para niños (leche, yogur, papilla…)</label>
+        <button class="btn ancho">Añadir</button>
+      </form>
+      <datalist id="dlProd">${["Arroz", "Pasta", "Lentejas", "Garbanzos", "Aceite", "Leche", "Yogur", "Atún", "Tomate frito", "Galletas", "Azúcar", "Harina", "Fruta", "Verdura", "Papilla", "Leche infantil"].map((x) => `<option>${x}</option>`).join("")}</datalist>
+      <div>${prods.map((p) => `<div class="prod"><span class="n">${p.para_ninos ? "🧒 " : ""}${esc(p.nombre)}</span><b>${fmt(p.cantidad, p.unidad)}</b><button class="icono-btn" style="height:36px;width:36px" data-borrar-prod="${p.id}" title="Quitar">✕</button></div>`).join("") || `<p class="nota">Todavía no has añadido productos para este viernes.</p>`}</div>
+    </div>
+
+    <div class="titulo-sec" style="margin-top:18px"><h2>Resultado</h2><button class="btn sec no-print" onclick="window.print()">🖨️ Imprimir</button></div>
+    <div class="bolsa">
+      <h3>🛍️ Cada bolsa lleva <span class="nota">(${B} bolsas iguales)</span></h3>
+      ${generales.length ? `<ul>${lineasBolsa}</ul>` : `<p class="nota">Añade productos arriba y aquí verás cuánto meter en cada bolsa.</p>`}
+    </div>
+    ${infantiles.length ? `<div class="card" style="margin-top:12px"><h3 style="margin-bottom:8px">🧒 Extra para familias con niños</h3><p class="nota" style="margin-top:0">Se reparte según el número de niños de cada familia.</p>${tablaNinos}</div>` : ""}
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-bottom:8px">📋 Lista de bolsas</h3>
+      <table class="t"><thead><tr><th>Familia</th><th>Pers.</th><th>Entrega</th><th>Contacto</th></tr></thead><tbody>
+      ${bolsasFam.map((f) => `<tr><td>${esc(f.nombre)}</td><td>${f.adultos + f.ninos}${f.ninos ? ` (🧒${f.ninos})` : ""}</td><td>${f.a_domicilio ? "🏠 Casa" : "Recoge"}</td><td>${esc(f.responsable || "—")}</td></tr>`).join("") || `<tr><td colspan="4" class="nota">Ninguna familia confirmada aún.</td></tr>`}
+      </tbody></table>
+    </div>`;
+  enganchaSelector();
+  $("#chkPend").onchange = (e) => { S.incluirPendientes = e.target.checked; pintarReparto(false); };
+  $("#fProd").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const { error } = await sb.from("ig_productos").insert({ fecha: S.fecha, nombre: fd.get("nombre").trim(), cantidad: +fd.get("cantidad"), unidad: fd.get("unidad"), para_ninos: !!fd.get("ninos") });
+    if (!falla(error)) pintarReparto(false);
+  };
+  $$("[data-borrar-prod]").forEach((b) => (b.onclick = async () => {
+    const { error } = await sb.from("ig_productos").delete().eq("id", b.dataset.borrarProd);
+    if (!falla(error)) pintarReparto(false);
+  }));
+}
+
+/* ---------- FAMILIAS ---------- */
+function pintarFamilias() {
+  const q = S.qFam || "";
+  const lista = S.familias.filter((f) => f.nombre.toLowerCase().includes(q.toLowerCase()));
+  const act = S.familias.filter((f) => f.activa);
+  const tot = act.reduce((a, f) => a + f.adultos + f.ninos, 0), nin = act.reduce((a, f) => a + f.ninos, 0);
+  $("#contenido").innerHTML = `
+    <div class="titulo-sec"><h2>Familias</h2><button class="btn" id="btnNueva">+ Nueva</button></div>
+    <div class="stats">
+      <div class="stat verde"><b>${act.length}</b><span>Activas</span></div>
+      <div class="stat"><b>${tot}</b><span>Personas</span></div>
+      <div class="stat naranja"><b>${nin}</b><span>Niños</span></div>
+      <div class="stat azul"><b>${act.filter((f) => f.a_domicilio).length}</b><span>Domicilio</span></div>
+    </div>
+    <input class="buscar" id="buscarFam" placeholder="Buscar familia…" value="${esc(q)}">
+    <div class="pila">
+      ${lista.map((f) => `<button class="card fam" style="text-align:left;cursor:pointer;width:100%;${f.activa ? "" : "opacity:.55"}" data-editar="${f.id}">
+        <div class="fam-cab"><div class="nom"><h3>${esc(f.nombre)}</h3>
+          <div class="meta">
+            <span class="tag">${f.adultos} ad. · ${f.ninos} niños</span>
+            ${f.a_domicilio ? `<span class="tag casa">🏠 Domicilio</span>` : ""}
+            ${f.responsable ? `<span class="tag">Contacto: ${esc(f.responsable)}</span>` : `<span class="tag aviso">Sin contacto</span>`}
+            ${!f.telefono ? `<span class="tag aviso">Sin teléfono</span>` : ""}
+            ${!f.activa ? `<span class="tag aviso">De baja</span>` : ""}
+            ${/\[verificar/.test(f.notas || "") ? `<span class="tag aviso">Revisar datos</span>` : ""}
+          </div></div><span style="color:var(--gris)">›</span></div>
+      </button>`).join("") || `<div class="vacio">Sin resultados.</div>`}
+    </div>`;
+  $("#buscarFam").oninput = (e) => { S.qFam = e.target.value; const p = e.target.selectionStart; pintarFamilias(); const b = $("#buscarFam"); b.focus(); b.setSelectionRange(p, p); };
+  $("#btnNueva").onclick = () => formFamilia(null);
+  $$("[data-editar]").forEach((b) => (b.onclick = () => formFamilia(S.familias.find((f) => f.id === +b.dataset.editar))));
+}
+function formFamilia(f) {
+  const n = !f; f = f || { nombre: "", adultos: 1, ninos: 0, responsable: "", telefono: "", a_domicilio: false, direccion: "", notas: "", activa: true };
+  const resps = [...new Set(S.familias.map((x) => x.responsable).filter(Boolean))].sort();
+  abrirModal(`
+    <h2>${n ? "Nueva familia" : esc(f.nombre)}</h2>
+    <form id="fFam" class="pila">
+      <label class="campo">Nombre de la familia / persona<input name="nombre" required value="${esc(f.nombre)}"></label>
+      <div class="rejilla">
+        <label class="campo">Adultos<input name="adultos" type="number" min="0" required value="${f.adultos}" inputmode="numeric"></label>
+        <label class="campo">Niños<input name="ninos" type="number" min="0" required value="${f.ninos}" inputmode="numeric"></label>
+      </div>
+      <label class="campo">Persona de contacto (voluntario)<input name="responsable" list="dlResp" value="${esc(f.responsable || "")}"></label>
+      <datalist id="dlResp">${resps.map((r) => `<option>${esc(r)}</option>`).join("")}</datalist>
+      <label class="campo">Teléfono de la familia (WhatsApp)<input name="telefono" type="tel" inputmode="tel" value="${esc(f.telefono || "")}" placeholder="600 000 000"></label>
+      <label class="check"><input type="checkbox" name="a_domicilio" ${f.a_domicilio ? "checked" : ""}> Se le lleva la comida a casa</label>
+      <label class="campo">Dirección (si es a domicilio)<input name="direccion" value="${esc(f.direccion || "")}"></label>
+      <label class="campo">Notas<textarea name="notas" rows="2">${esc(f.notas || "")}</textarea></label>
+      ${n ? "" : `<label class="check"><input type="checkbox" name="activa" ${f.activa ? "checked" : ""}> Familia activa (desmarca para darla de baja)</label>
+      <div class="card" style="background:var(--crema)">
+        <div class="nota">Código para el portal de la familia</div>
+        <div class="codigo">${esc(f.codigo)}</div>
+        <div class="acciones" style="margin-top:10px">
+          <button type="button" class="btn sec" id="btnCopiar">Copiar enlace</button>
+          ${f.telefono ? `<a class="btn" style="text-decoration:none;text-align:center" href="${linkWa(f)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ""}
+        </div>
+      </div>`}
+      <button class="btn bloque">${n ? "Añadir familia" : "Guardar cambios"}</button>
+      <button type="button" class="btn sec bloque" data-cerrar>Cancelar</button>
+      ${n ? "" : `<button type="button" class="btn peligro bloque" id="btnBorrar">Eliminar familia y su historial</button>`}
+    </form>`);
+  if (!n) {
+    $("#btnCopiar").onclick = async () => { await navigator.clipboard.writeText(enlacePortal(f.codigo)); toast("Enlace copiado"); };
+    $("#btnBorrar").onclick = async () => {
+      if (!confirm(`¿Eliminar a ${f.nombre} y todo su historial? Si solo deja de venir, mejor desmarca «Familia activa».`)) return;
+      const { error } = await sb.from("ig_familias").delete().eq("id", f.id);
+      if (!falla(error)) { cerrarModal(); await cargarFamilias(); pintar(); toast("Familia eliminada"); }
+    };
+  }
+  $("#fFam").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const datos = {
+      nombre: fd.get("nombre").trim(), adultos: +fd.get("adultos"), ninos: +fd.get("ninos"),
+      responsable: fd.get("responsable").trim() || null, telefono: fd.get("telefono").trim() || null,
+      a_domicilio: !!fd.get("a_domicilio"), direccion: fd.get("direccion").trim() || null, notas: fd.get("notas").trim() || null,
+    };
+    if (!n) datos.activa = !!fd.get("activa");
+    const { error } = n ? await sb.from("ig_familias").insert(datos) : await sb.from("ig_familias").update(datos).eq("id", f.id);
+    if (falla(error)) return;
+    cerrarModal(); await cargarFamilias(); pintar(); toast(n ? "Familia añadida" : "Cambios guardados");
+  };
+}
+
+/* ---------- HISTORIAL ---------- */
+async function pintarHistorial() {
+  const fechas = Array.from({ length: 8 }, (_, i) => sumarDias(S.fecha, -7 * (7 - i)));
+  const { data, error } = await sb.from("ig_asistencias").select("familia_id,fecha,viene,recogido").gte("fecha", fechas[0]).lte("fecha", fechas[7]);
+  if (falla(error)) return;
+  const m = {}; data.forEach((a) => (m[a.familia_id + "|" + a.fecha] = a));
+  const conDatos = fechas.filter((f) => data.some((a) => a.fecha === f));
+  const fams = activas().map((f) => {
+    const celdas = fechas.map((d) => m[f.id + "|" + d]);
+    let racha = 0;
+    for (let i = fechas.length - 1; i >= 0; i--) { if (!conDatos.includes(fechas[i])) continue; if (celdas[i]?.recogido) break; racha++; }
+    return { f, celdas, racha, total: celdas.filter((c) => c?.recogido).length };
+  });
+  const alerta = fams.filter((x) => x.racha >= 3);
+  $("#contenido").innerHTML = `
+    ${selectorViernes()}
+    ${alerta.length ? `<div class="card" style="border-color:#efc9c3;background:var(--rojo-claro);margin-bottom:12px"><b>⚠️ ${alerta.length} familia${alerta.length > 1 ? "s llevan" : " lleva"} 3 viernes o más sin recoger</b><div class="nota" style="color:var(--rojo)">${alerta.map((x) => esc(x.f.nombre)).join(", ")}. Llama a su contacto para ver qué pasa.</div></div>` : ""}
+    <div class="card hist-wrap">
+      <table class="t hist"><thead><tr><th>Familia</th>${fechas.map((d) => `<th class="c">${fechaCorta(d)}</th>`).join("")}<th class="c">Total</th></tr></thead><tbody>
+      ${fams.map((x) => `<tr><td>${esc(x.f.nombre)}</td>${x.celdas.map((c) => `<td class="c">${c?.recogido ? `<span class="pt r">✓</span>` : c?.viene === false ? `<span class="pt n">✗</span>` : `<span class="pt s">·</span>`}</td>`).join("")}<td class="c"><b>${x.total}</b></td></tr>`).join("")}
+      </tbody></table>
+      <p class="nota">✓ recogió · ✗ avisó que no venía · · sin datos</p>
+    </div>`;
+  enganchaSelector();
+}
+
+/* ---------- EQUIPO ---------- */
+async function pintarEquipo() {
+  const { data, error } = await sb.from("ig_voluntarios").select("*").order("aprobado").order("nombre");
+  if (falla(error)) return;
+  const adm = S.yo.es_admin;
+  $("#contenido").innerHTML = `
+    <div class="titulo-sec"><h2>Equipo de voluntarios</h2></div>
+    <div class="card pila" style="margin-bottom:12px">
+      <b>Invitar a un voluntario</b>
+      <p class="nota" style="margin:0">Envíale este enlace. Se crea la cuenta y ${adm ? "tú la apruebas aquí" : "un admin la aprueba"}.</p>
+      <button class="btn sec" id="btnInv">Copiar enlace del panel</button>
+      <b style="margin-top:8px">Portal de las familias</b>
+      <p class="nota" style="margin:0">Cada familia tiene su enlace personal (en su ficha). Con él confirman si vienen el viernes.</p>
+    </div>
+    <div class="pila">
+      ${data.map((v) => `<div class="card fam">
+        <div class="fam-cab"><div class="nom"><h3>${esc(v.nombre)}</h3>
+          <div class="meta"><span class="tag">${esc(v.email || "")}</span>${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Pendiente</span>` : ""}</div></div></div>
+        ${adm && v.user_id !== S.yo.user_id ? `<div class="acciones">
+          ${!v.aprobado ? `<button class="btn" data-ap="${v.user_id}">Aprobar</button>` : `<button class="btn sec" data-adm="${v.user_id}" data-val="${!v.es_admin}">${v.es_admin ? "Quitar admin" : "Hacer admin"}</button>`}
+          <button class="btn peligro" data-quitar="${v.user_id}">Quitar</button></div>` : ""}
+      </div>`).join("")}
+    </div>`;
+  $("#btnInv").onclick = async () => { await navigator.clipboard.writeText(new URL("index.html", location.href).href); toast("Enlace copiado"); };
+  const upd = async (id, cambios) => { const { error } = await sb.from("ig_voluntarios").update(cambios).eq("user_id", id); if (!falla(error)) pintarEquipo(); };
+  $$("[data-ap]").forEach((b) => (b.onclick = () => upd(b.dataset.ap, { aprobado: true })));
+  $$("[data-adm]").forEach((b) => (b.onclick = () => upd(b.dataset.adm, { es_admin: b.dataset.val === "true" })));
+  $$("[data-quitar]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("¿Quitar el acceso a este voluntario?")) return;
+    const { error } = await sb.from("ig_voluntarios").delete().eq("user_id", b.dataset.quitar);
+    if (!falla(error)) pintarEquipo();
+  }));
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") mostrar("vAcceso"); });
+arrancar();
