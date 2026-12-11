@@ -170,3 +170,7 @@ revoke execute on function public.ig_es_voluntario() from public, anon;
 revoke execute on function public.ig_es_admin() from public, anon;
 grant execute on function public.ig_es_voluntario() to authenticated;
 grant execute on function public.ig_es_admin() to authenticated;
+
+-- ---------- Notas de las familias (portal) ----------
+-- Ver migración iglesia_notas_familia: tabla ig_notas, función ig_portal_nota(codigo, texto)
+-- (máx. 10 notas/día por familia) e ig_portal_familia devuelve sus 5 últimas notas.

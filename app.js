@@ -8,7 +8,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const S = {
   yo: null, tab: "viernes", fecha: viernesBase(),
   familias: [], asis: {}, filtro: "todas", resp: "", q: "",
-  incluirPendientes: false,
+  incluirPendientes: false, notas: [],
 };
 
 /* ---------- Fechas ---------- */
@@ -97,7 +97,7 @@ async function arrancar() {
   $("#tituloApp").textContent = C.NOMBRE;
   $("#quien").textContent = yo.nombre + (yo.es_admin ? " · admin" : "");
   suscribir();
-  await cargarFamilias();
+  await Promise.all([cargarFamilias(), cargarNotas()]);
   pintar();
 }
 
@@ -106,6 +106,28 @@ async function cargarFamilias() {
   const { data, error } = await sb.from("ig_familias").select("*").order("nombre");
   if (!falla(error)) S.familias = data;
 }
+async function cargarNotas() {
+  const { data, error } = await sb.from("ig_notas").select("*").eq("leida", false).order("created_at", { ascending: false });
+  if (!falla(error)) S.notas = data;
+}
+const notasDe = (fid) => S.notas.filter((n) => n.familia_id === fid);
+const nomFam = (fid) => S.familias.find((f) => f.id === fid)?.nombre || "Familia";
+const cuando = (t) => new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+async function marcarLeida(id) {
+  const { error } = await sb.from("ig_notas").update({ leida: true, leida_por: S.yo.nombre }).eq("id", id);
+  if (falla(error)) return;
+  S.notas = S.notas.filter((n) => n.id !== id); toast("Nota marcada como leída"); pintar(false);
+}
+function bloqueNotas() {
+  if (!S.notas.length) return "";
+  return `<div class="card pila" style="border-color:#f0d3a8;background:var(--naranja-claro);margin-bottom:12px">
+    <b>📝 ${S.notas.length} nota${S.notas.length > 1 ? "s" : ""} nueva${S.notas.length > 1 ? "s" : ""} de las familias</b>
+    ${S.notas.map((n) => `<div style="background:var(--papel);border-radius:12px;padding:10px 12px">
+      <div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc(nomFam(n.familia_id))}</b><div>${esc(n.texto)}</div><div class="nota">${cuando(n.created_at)}</div></div>
+      <button class="btn sec" style="padding:8px 10px;font-size:14px" data-leida="${n.id}">✓ Leída</button></div></div>`).join("")}
+  </div>`;
+}
+function enganchaNotas() { $$("[data-leida]").forEach((b) => (b.onclick = () => marcarLeida(+b.dataset.leida))); }
 async function cargarAsistencias(fecha) {
   const { data, error } = await sb.from("ig_asistencias").select("*").eq("fecha", fecha);
   if (falla(error)) return;
@@ -123,6 +145,9 @@ function suscribir() {
   sb.channel("ig-asis").on("postgres_changes", { event: "*", schema: "public", table: "ig_asistencias" }, () => {
     clearTimeout(tRT);
     tRT = setTimeout(async () => { if (S.tab === "viernes" || S.tab === "reparto") { await cargarAsistencias(S.fecha); pintar(false); } }, 400);
+  }).on("postgres_changes", { event: "INSERT", schema: "public", table: "ig_notas" }, async (p) => {
+    await cargarNotas(); toast("📝 Nota nueva de " + nomFam(p.new.familia_id));
+    if (S.tab === "viernes" || S.tab === "familias") pintar(false);
   }).subscribe();
 }
 
@@ -175,6 +200,7 @@ async function pintarViernes(recargar = true) {
   const chip = (k, t) => `<button class="chip ${S.filtro === k ? "activo" : ""}" data-filtro="${k}">${t}</button>`;
   $("#contenido").innerHTML = `
     ${selectorViernes()}
+    ${bloqueNotas()}
     <div class="stats">
       <div class="stat verde"><b>${vienen.length}</b><span>Vienen</span></div>
       <div class="stat naranja"><b>${sinConf.length}</b><span>Sin confirmar</span></div>
@@ -191,7 +217,7 @@ async function pintarViernes(recargar = true) {
     <div class="pila" id="listaFam">
       ${lista.map(tarjetaViernes).join("") || `<div class="vacio">No hay familias en este filtro.</div>`}
     </div>`;
-  enganchaSelector();
+  enganchaSelector(); enganchaNotas();
   $$("[data-filtro]").forEach((b) => (b.onclick = () => { S.filtro = b.dataset.filtro; pintarViernes(false); }));
   $("#selResp").onchange = (e) => { S.resp = e.target.value; pintarViernes(false); };
   $("#buscar").oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; pintarViernes(false).then(() => { const b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); }); };
@@ -222,6 +248,7 @@ function tarjetaViernes(f) {
           ${f.responsable ? `<span class="tag">Contacto: ${esc(f.responsable)}</span>` : `<span class="tag aviso">Sin contacto</span>`}
           ${e.viene == null ? `<span class="tag aviso">Sin confirmar</span>` : ""}
           ${S.asis[f.id]?.confirmado_por_familia ? `<span class="tag ok">Confirmó la familia</span>` : ""}
+          ${notasDe(f.id).length ? `<span class="tag ninos">📝 Nota nueva</span>` : ""}
         </div>
         ${f.a_domicilio && f.direccion ? `<div class="nota" style="margin-top:6px">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
       </div>
@@ -341,6 +368,7 @@ function pintarFamilias() {
       <div class="stat naranja"><b>${nin}</b><span>Niños</span></div>
       <div class="stat azul"><b>${act.filter((f) => f.a_domicilio).length}</b><span>Domicilio</span></div>
     </div>
+    ${bloqueNotas()}
     <input class="buscar" id="buscarFam" placeholder="Buscar familia…" value="${esc(q)}">
     <div class="pila">
       ${lista.map((f) => `<button class="card fam" style="text-align:left;cursor:pointer;width:100%;${f.activa ? "" : "opacity:.55"}" data-editar="${f.id}">
@@ -352,10 +380,12 @@ function pintarFamilias() {
             ${!f.telefono ? `<span class="tag aviso">Sin teléfono</span>` : ""}
             ${!f.activa ? `<span class="tag aviso">De baja</span>` : ""}
             ${/\[verificar/.test(f.notas || "") ? `<span class="tag aviso">Revisar datos</span>` : ""}
+            ${notasDe(f.id).length ? `<span class="tag ninos">📝 ${notasDe(f.id).length} nota${notasDe(f.id).length > 1 ? "s" : ""} nueva${notasDe(f.id).length > 1 ? "s" : ""}</span>` : ""}
           </div></div><span style="color:var(--gris)">›</span></div>
       </button>`).join("") || `<div class="vacio">Sin resultados.</div>`}
     </div>`;
   $("#buscarFam").oninput = (e) => { S.qFam = e.target.value; const p = e.target.selectionStart; pintarFamilias(); const b = $("#buscarFam"); b.focus(); b.setSelectionRange(p, p); };
+  enganchaNotas();
   $("#btnNueva").onclick = () => formFamilia(null);
   $$("[data-editar]").forEach((b) => (b.onclick = () => formFamilia(S.familias.find((f) => f.id === +b.dataset.editar))));
 }
@@ -385,11 +415,17 @@ function formFamilia(f) {
           ${f.telefono ? `<a class="btn" style="text-decoration:none;text-align:center" href="${linkWa(f)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ""}
         </div>
       </div>`}
+      ${n ? "" : `<div class="card" style="background:var(--crema)"><div class="nota" style="font-weight:700;margin-bottom:4px">📝 Notas que ha enviado la familia</div><div id="histNotas" class="nota">Cargando…</div></div>`}
       <button class="btn bloque">${n ? "Añadir familia" : "Guardar cambios"}</button>
       <button type="button" class="btn sec bloque" data-cerrar>Cancelar</button>
       ${n ? "" : `<button type="button" class="btn peligro bloque" id="btnBorrar">Eliminar familia y su historial</button>`}
     </form>`);
   if (!n) {
+    sb.from("ig_notas").select("*").eq("familia_id", f.id).order("created_at", { ascending: false }).limit(10).then(({ data }) => {
+      const el = $("#histNotas"); if (!el) return;
+      el.innerHTML = data && data.length ? data.map((x) => `<div style="padding:6px 0;border-top:1px solid var(--linea);color:var(--tinta)">${esc(x.texto)}<div class="nota">${cuando(x.created_at)} · ${x.leida ? "leída" + (x.leida_por ? " por " + esc(x.leida_por) : "") : `<button type="button" class="enlace" data-leida-m="${x.id}">marcar leída</button>`}</div></div>`).join("") : "Todavía no ha enviado ninguna nota.";
+      $$("[data-leida-m]").forEach((b) => (b.onclick = async () => { await marcarLeida(+b.dataset.leidaM); b.replaceWith("leída"); }));
+    });
     $("#btnCopiar").onclick = async () => { await navigator.clipboard.writeText(enlacePortal(f.codigo)); toast("Enlace copiado"); };
     $("#btnBorrar").onclick = async () => {
       if (!confirm(`¿Eliminar a ${f.nombre} y todo su historial? Si solo deja de venir, mejor desmarca «Familia activa».`)) return;

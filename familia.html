@@ -16,6 +16,10 @@
   .estado.si{background:var(--verde-claro);color:var(--verde)}
   .estado.no{background:var(--rojo-claro);color:var(--rojo)}
   .estado.pend{background:var(--naranja-claro);color:#8a4d12}
+  .notas textarea{width:100%;border:1px solid var(--linea);border-radius:12px;padding:12px;font-size:16px;resize:vertical;background:#fff}
+  .nota-item{border-top:1px solid var(--linea);padding:9px 0;font-size:15px}
+  .nota-item:first-of-type{border-top:0}
+  .nota-item small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -69,6 +73,14 @@ function pintar(d) {
       <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? "¿Necesitas la bolsa este viernes?" : "¿Vienes a recoger tu bolsa este viernes?"}</p>
       <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
       <button class="btn sec bloque grande" data-v="0">No, esta semana no</button>`}
+    <div class="card notas pila" style="margin-top:14px">
+      <b>📝 ¿Algún cambio? Escríbenos</b>
+      <p class="nota" style="margin:0">Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</p>
+      <div class="filtros" style="margin:0">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <textarea id="txtNota" rows="3" maxlength="500" placeholder="Escribe aquí tu nota…"></textarea>
+      <button class="btn bloque" id="btnNota">Enviar nota</button>
+      ${d.notas && d.notas.length ? `<div><div class="nota" style="font-weight:700;margin-bottom:4px">Tus últimas notas</div>${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "✓ Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
+    </div>
     ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
     <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
@@ -77,6 +89,16 @@ function pintar(d) {
     if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
     pintar(data);
   }));
+  caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; t.focus(); }));
+  document.getElementById("btnNota").onclick = async (e) => {
+    const texto = document.getElementById("txtNota").value.trim();
+    if (!texto) return document.getElementById("txtNota").focus();
+    e.target.disabled = true; e.target.textContent = "Enviando…";
+    const { data, error } = await sb.rpc("ig_portal_nota", { p_codigo: codigo, p_texto: texto });
+    if (error) { alert(error.message || "No se ha podido enviar. Inténtalo otra vez."); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
+    pintar(data);
+    const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "Nota enviada ✓ El equipo la verá"; document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
+  };
   document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
