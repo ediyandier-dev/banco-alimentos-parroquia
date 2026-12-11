@@ -339,7 +339,7 @@ function tarjetaViernes(f) {
         <button class="no ${e.viene === false ? "activo" : ""}" data-viene="no" data-fid="${f.id}">No</button>
       </div>
       <button class="btn-entrega ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}">${txtEntrega}</button>
-      ${f.telefono ? `<a class="icono-btn" href="${linkWa(f)}" target="_blank" rel="noopener" title="Enviar WhatsApp">💬</a>` : ""}
+
     </div>
   </div>`;
 }
@@ -495,7 +495,7 @@ function formFamilia(f) {
         <div style="text-align:center;margin-top:8px"><span class="nota">Código:</span> <span class="codigo">${esc(f.codigo)}</span>${S.push.has(f.id) ? ` <span class="tag casa">🔔 Avisos activados</span>` : ""}</div>
         <div class="acciones" style="margin-top:10px">
           <button type="button" class="btn sec" id="btnCopiar">Copiar enlace</button>
-          ${f.telefono ? `<a class="btn" style="text-decoration:none;text-align:center" href="${linkWa(f)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ""}
+
         </div>
       </div>`}
       ${n ? "" : `<div class="card" style="background:var(--crema)"><div class="nota" style="font-weight:700;margin-bottom:4px">📝 Notas que ha enviado la familia</div><div id="histNotas" class="nota">Cargando…</div></div>`}
