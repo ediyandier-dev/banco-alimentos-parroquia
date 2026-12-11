@@ -83,6 +83,30 @@ function traducir(m) {
   if (/at least 6/i.test(m)) return "La contraseña necesita al menos 6 caracteres.";
   return m;
 }
+async function olvideClave() {
+  const email = $("#fAcceso").email.value.trim();
+  if (!email) { $("#accMsg").textContent = "Escribe tu email arriba y vuelve a pulsar «He olvidado mi contraseña»."; $("#fAcceso").email.focus(); return; }
+  $("#accMsg").textContent = "Enviando…";
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL("index.html", location.href).href });
+  $("#accMsg").textContent = error ? traducir(error.message) : "Si ese email tiene cuenta, te llega un enlace para poner una contraseña nueva. Revisa también el correo no deseado.";
+}
+function pedirNuevaClave() {
+  abrirModal(`<h2>Pon tu contraseña nueva</h2>
+    <form id="fClave" class="pila">
+      <label class="campo">Contraseña nueva<input name="p1" type="password" minlength="6" required autocomplete="new-password"></label>
+      <label class="campo">Repítela<input name="p2" type="password" minlength="6" required autocomplete="new-password"></label>
+      <button class="btn bloque">Guardar contraseña</button>
+      <p class="nota" id="claveMsg" style="text-align:center"></p>
+    </form>`);
+  $("#fClave").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (f.p1.value !== f.p2.value) { $("#claveMsg").textContent = "Las dos contraseñas no coinciden."; return; }
+    const { error } = await sb.auth.updateUser({ password: f.p1.value });
+    if (error) { $("#claveMsg").textContent = traducir(error.message); return; }
+    cerrarModal(); toast("Contraseña cambiada ✓"); arrancar();
+  };
+}
 $$("[data-salir]").forEach((b) => (b.onclick = async () => { await sb.auth.signOut(); location.reload(); }));
 
 (() => {
@@ -414,7 +438,7 @@ function pintarFamilias() {
   const act = S.familias.filter((f) => f.activa);
   const tot = act.reduce((a, f) => a + f.adultos + f.ninos, 0), nin = act.reduce((a, f) => a + f.ninos, 0);
   $("#contenido").innerHTML = `
-    <div class="titulo-sec"><h2>Familias</h2><button class="btn" id="btnNueva">+ Nueva</button></div>
+    <div class="titulo-sec"><h2>Familias</h2><div class="acciones"><button class="btn sec" id="btnTodasNotas">📝 Notas</button><button class="btn" id="btnNueva">+ Nueva</button></div></div>
     <div class="stats">
       <div class="stat verde"><b>${act.length}</b><span>Activas</span></div>
       <div class="stat"><b>${tot}</b><span>Personas</span></div>
@@ -440,6 +464,7 @@ function pintarFamilias() {
   $("#buscarFam").oninput = (e) => { S.qFam = e.target.value; const p = e.target.selectionStart; pintarFamilias(); const b = $("#buscarFam"); b.focus(); b.setSelectionRange(p, p); };
   enganchaNotas();
   $("#btnNueva").onclick = () => formFamilia(null);
+  $("#btnTodasNotas").onclick = () => verTodasNotas("todas", "");
   $$("[data-editar]").forEach((b) => (b.onclick = () => formFamilia(S.familias.find((f) => f.id === +b.dataset.editar))));
 }
 function formFamilia(f) {
@@ -502,6 +527,27 @@ function formFamilia(f) {
     if (falla(error)) return;
     cerrarModal(); await cargarFamilias(); pintar(); toast(n ? "Familia añadida" : "Cambios guardados");
   };
+}
+
+async function verTodasNotas(filtro, q) {
+  let consulta = sb.from("ig_notas").select("*").order("created_at", { ascending: false }).limit(200);
+  if (filtro === "sin") consulta = consulta.eq("leida", false);
+  if (filtro === "leidas") consulta = consulta.eq("leida", true);
+  const { data, error } = await consulta;
+  if (falla(error)) return;
+  const lista = data.filter((n) => !q || (nomFam(n.familia_id) + " " + n.texto).toLowerCase().includes(q.toLowerCase()));
+  const chip = (k, t) => `<button type="button" class="chip ${filtro === k ? "activo" : ""}" data-fn="${k}">${t}</button>`;
+  abrirModal(`<h2>📝 Notas de las familias</h2>
+    <div class="filtros">${chip("todas", "Todas")}${chip("sin", "Sin leer")}${chip("leidas", "Leídas")}</div>
+    <input class="buscar" id="qNotas" placeholder="Buscar por familia o texto…" value="${esc(q)}">
+    <div class="pila">${lista.map((n) => `<div class="card" style="padding:11px 13px${n.leida ? "" : ";border-color:#f0d3a8;background:var(--naranja-claro)"}">
+      <b>${esc(nomFam(n.familia_id))}</b><div>${esc(n.texto)}</div>
+      <div class="nota">${cuando(n.created_at)} · ${n.leida ? "leída" + (n.leida_por ? " por " + esc(n.leida_por) : "") : `<button type="button" class="enlace" style="padding:0" data-ln="${n.id}">marcar leída</button>`}</div>
+    </div>`).join("") || `<div class="vacio">No hay notas.</div>`}</div>
+    <button type="button" class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`);
+  $$("[data-fn]").forEach((b) => (b.onclick = () => verTodasNotas(b.dataset.fn, $("#qNotas").value)));
+  let t; $("#qNotas").oninput = (e) => { clearTimeout(t); const v = e.target.value; t = setTimeout(() => verTodasNotas(filtro, v).then(() => { const i = $("#qNotas"); i.focus(); i.setSelectionRange(v.length, v.length); }), 350); };
+  $$("[data-ln]").forEach((b) => (b.onclick = async () => { await marcarLeida(+b.dataset.ln); verTodasNotas(filtro, $("#qNotas").value); }));
 }
 
 /* ---------- HISTORIAL ---------- */
@@ -590,5 +636,9 @@ async function pintarEquipo() {
   };
 }
 
-sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") mostrar("vAcceso"); });
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === "SIGNED_OUT") mostrar("vAcceso");
+  if (ev === "PASSWORD_RECOVERY") setTimeout(pedirNuevaClave, 300);
+});
+$("#btnOlvide").onclick = olvideClave;
 arrancar();
