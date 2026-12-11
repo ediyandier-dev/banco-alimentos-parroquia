@@ -162,3 +162,11 @@ do $$ begin
 exception when others then null; end $$;
 
 revoke all on public.ig_familias, public.ig_asistencias, public.ig_productos, public.ig_voluntarios from anon;
+
+-- ---------- Endurecimiento ----------
+alter function public.ig_proximo_viernes() set search_path = public;
+alter function public.ig_nuevo_codigo() set search_path = public;
+revoke execute on function public.ig_es_voluntario() from public, anon;
+revoke execute on function public.ig_es_admin() from public, anon;
+grant execute on function public.ig_es_voluntario() to authenticated;
+grant execute on function public.ig_es_admin() to authenticated;
