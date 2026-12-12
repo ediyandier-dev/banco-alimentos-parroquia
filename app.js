@@ -305,6 +305,16 @@ async function pintarViernes(recargar = true) {
     const actual = estado({ id: fid }).viene;
     guardarAsis(fid, { viene: actual === v ? null : v, ...(v ? {} : { recogido: false }) });
   }));
+  $$("[data-avisar1]").forEach((b) => (b.onclick = async () => {
+    const f = S.familias.find((x) => x.id === +b.dataset.avisar1);
+    if (!confirm(`¿Mandar el aviso «¿Vienes este viernes?» solo a ${f.nombre}?`)) return;
+    b.disabled = true;
+    const { data, error } = await sb.functions.invoke("ig-avisos", { body: { familia: f.id } });
+    b.disabled = false;
+    if (falla(error)) return;
+    toast(data.enviados ? `Aviso enviado a ${f.nombre} ✓` : `No se ha podido entregar a ${f.nombre}. Puede que haya desactivado los avisos.`);
+    await cargarAvisos();
+  }));
   $$("[data-entrega]").forEach((b) => (b.onclick = () => {
     const fid = +b.dataset.fid, r = !estado({ id: fid }).recogido;
     guardarAsis(fid, { recogido: r, ...(r ? { viene: true } : {}) });
@@ -339,6 +349,7 @@ function tarjetaViernes(f) {
         <button class="no ${e.viene === false ? "activo" : ""}" data-viene="no" data-fid="${f.id}">No</button>
       </div>
       <button class="btn-entrega ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}">${txtEntrega}</button>
+      ${S.push.has(f.id) && !e.recogido ? `<button class="icono-btn" data-avisar1="${f.id}" title="Mandar aviso solo a esta familia">🔔</button>` : ""}
 
     </div>
   </div>`;
