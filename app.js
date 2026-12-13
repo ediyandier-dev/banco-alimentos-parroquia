@@ -169,7 +169,7 @@ function bloqueAvisos() {
   return `<div class="card" style="margin-bottom:12px;background:var(--azul-claro);border-color:#c5dcea">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
-        <div class="nota">Aviso automático cada jueves a las 18:00 a quien no haya respondido.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
+        <div class="nota">Aviso automático cada jueves a las 12:00 a quien no haya respondido, con su turno.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
       <button class="btn" id="btnAvisar" ${n ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
     </div></div>`;
 }
@@ -207,10 +207,15 @@ function bloqueNotas() {
 }
 function enganchaNotas() { $$("[data-leida]").forEach((b) => (b.onclick = () => marcarLeida(+b.dataset.leida))); }
 async function cargarAsistencias(fecha) {
-  const { data, error } = await sb.from("ig_asistencias").select("*").eq("fecha", fecha);
-  if (falla(error)) return;
-  S.asis = Object.fromEntries(data.map((a) => [a.familia_id, a]));
+  const [r, t] = await Promise.all([
+    sb.from("ig_asistencias").select("*").eq("fecha", fecha),
+    sb.rpc("ig_turnos", { p_fecha: fecha }),
+  ]);
+  if (falla(r.error)) return;
+  S.asis = Object.fromEntries(r.data.map((a) => [a.familia_id, a]));
+  S.turnos = t.error ? {} : Object.fromEntries(t.data.map((x) => [x.familia_id, x.turno]));
 }
+const turno = (f) => (S.turnos || {})[f.id] || 999;
 async function guardarAsis(fid, cambios) {
   const prev = S.asis[fid] || { familia_id: fid, fecha: S.fecha, viene: null, recogido: false };
   S.asis[fid] = { ...prev, ...cambios };
@@ -273,7 +278,7 @@ async function pintarViernes(recargar = true) {
   if (S.resp) lista = lista.filter((f) => f.responsable === S.resp);
   if (S.q) lista = lista.filter((f) => f.nombre.toLowerCase().includes(S.q.toLowerCase()));
   const orden = (f) => (estado(f).recogido ? 3 : estado(f).viene === false ? 4 : estado(f).viene == null ? 2 : 1);
-  lista = [...lista].sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+  lista = [...lista].sort((a, b) => orden(a) - orden(b) || turno(a) - turno(b) || a.nombre.localeCompare(b.nombre));
 
   const chip = (k, t) => `<button class="chip ${S.filtro === k ? "activo" : ""}" data-filtro="${k}">${t}</button>`;
   $("#contenido").innerHTML = `
@@ -329,7 +334,7 @@ function tarjetaViernes(f) {
   return `<div class="card fam ${cls}">
     <div class="fam-cab">
       <div class="nom">
-        <h3>${esc(f.nombre)}</h3>
+        <h3>${turno(f) < 999 ? `<span class="codigo" style="font-size:15px;padding:2px 8px;letter-spacing:0;margin-right:6px" title="Turno de recogida">${turno(f)}º</span>` : ""}${esc(f.nombre)}</h3>
         <div class="meta">
           <span class="tag">${personas} pers. · ${f.adultos} ad.</span>
           ${f.ninos ? `<span class="tag ninos">🧒 ${f.ninos} niño${f.ninos > 1 ? "s" : ""} · extra leche/yogur</span>` : ""}
@@ -427,8 +432,8 @@ async function pintarReparto(recargar = true) {
     ${infantiles.length ? `<div class="card" style="margin-top:12px"><h3 style="margin-bottom:8px">🧒 Extra para familias con niños</h3><p class="nota" style="margin-top:0">Se reparte según el número de niños de cada familia.</p>${tablaNinos}</div>` : ""}
     <div class="card" style="margin-top:12px">
       <h3 style="margin-bottom:8px">📋 Lista de bolsas</h3>
-      <table class="t"><thead><tr><th>Familia</th><th>Pers.</th><th>Entrega</th><th>Contacto</th></tr></thead><tbody>
-      ${bolsasFam.map((f) => `<tr><td>${esc(f.nombre)}</td><td>${f.adultos + f.ninos}${f.ninos ? ` (🧒${f.ninos})` : ""}</td><td>${f.a_domicilio ? "🏠 Casa" : "Recoge"}</td><td>${esc(f.responsable || "—")}</td></tr>`).join("") || `<tr><td colspan="4" class="nota">Ninguna familia confirmada aún.</td></tr>`}
+      <table class="t"><thead><tr><th>Turno</th><th>Familia</th><th>Pers.</th><th>Entrega</th><th>Contacto</th></tr></thead><tbody>
+      ${[...bolsasFam].sort((a, b) => turno(a) - turno(b)).map((f) => `<tr><td><b>${turno(f) < 999 ? turno(f) + "º" : "—"}</b></td><td>${esc(f.nombre)}</td><td>${f.adultos + f.ninos}${f.ninos ? ` (🧒${f.ninos})` : ""}</td><td>${f.a_domicilio ? "🏠 Casa" : "Recoge"}</td><td>${esc(f.responsable || "—")}</td></tr>`).join("") || `<tr><td colspan="5" class="nota">Ninguna familia confirmada aún.</td></tr>`}
       </tbody></table>
     </div>`;
   enganchaSelector();
