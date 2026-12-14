@@ -621,6 +621,11 @@ async function pintarEquipo() {
         <button class="icono-btn" style="height:36px;width:36px" data-borinv="${esc(i.codigo)}" title="Anular">✕</button></div>`).join("")}</div>` : ""}
       ${usadas.length ? `<div class="nota">Últimos usados: ${usadas.map((i) => `${esc(i.codigo)} → ${esc(i.usado_por || "?")}`).join(" · ")}</div>` : ""}
     </div>` : `<div class="card" style="margin-bottom:12px"><p class="nota" style="margin:0">Para invitar a alguien, pide a un administrador que genere un código desde esta pestaña.</p></div>`}
+    <div class="card pila" style="margin-bottom:12px;background:var(--verde-claro);border-color:#c7dfcf">
+      <b>🔒 Contacto para borrar datos</b>
+      <p class="nota" style="margin:0;color:var(--tinta)">Si una familia o un voluntario pide que se eliminen sus datos de la app, que llame a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>.</p>
+      <a class="btn" href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}" style="display:block;box-sizing:border-box;text-decoration:none;text-align:center">📞 ${esc(IG_CONFIG.CONTACTO_NOMBRE)} · ${esc(IG_CONFIG.CONTACTO_TEL)}</a>
+    </div>
     <button class="btn sec bloque" id="btnMiClave" style="margin-bottom:12px">🔑 Cambiar mi contraseña</button>
     <div class="pila">
       ${data.map((v) => `<div class="card fam">

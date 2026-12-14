@@ -5,6 +5,6 @@ window.IG_CONFIG = {
   NOMBRE: "Banco de alimentos · Talmíd",
   ENTIDAD: "Asociación Centro Cristiano Talmíd",
   CONTACTO_NOMBRE: "Fernando",
-  CONTACTO_TEL: "+34 649 35 41 08",
+  CONTACTO_TEL: "+34 649 354 108",
   VAPID_PUB: "BIF9-aoMKjgIYDWPI-Jv0FnEw7Zk2D6me6RteWAfIyitWnnko5xm68_dE3kLcL6YnhOfjMqID_hdFT0BxZqeUd8",
 };

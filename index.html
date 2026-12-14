@@ -36,6 +36,7 @@
       <button class="btn bloque" id="btnAcceso">Entrar</button>
       <p class="nota" id="accMsg" style="text-align:center"></p>
       <div style="text-align:center"><button type="button" class="enlace" id="btnModo">¿Primera vez? Crear cuenta</button></div>
+      <p class="nota" style="text-align:center;margin:4px 0 0">¿Quieres que borremos tus datos? Llama a <span id="accContacto"></span>.</p>
       <div style="text-align:center"><button type="button" class="enlace" id="btnOlvide" style="font-weight:500;color:var(--gris)">He olvidado mi contraseña</button></div>
     </form>
   </div>
@@ -81,6 +82,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
+<script>document.getElementById("accContacto").innerHTML = `<b>${IG_CONFIG.CONTACTO_NOMBRE}</b> (<a href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${IG_CONFIG.CONTACTO_TEL}</a>)`;</script>
 <script src="app.js"></script>
 </body>
 </html>
