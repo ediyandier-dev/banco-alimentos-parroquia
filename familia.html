@@ -42,6 +42,15 @@ const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY)
 const caja = document.getElementById("caja");
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fecha = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+const telHref = () => "tel:" + IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "");
+// Tarjeta visible con la persona a la que llamar para borrar datos (derecho de supresión, RGPD)
+const tarjetaContacto = () => `
+    <div class="card pila" style="margin-top:12px;background:var(--verde-claro);border-color:#c7dfcf;text-align:center">
+      <b>¿Quieres que borremos tus datos?</b>
+      <p class="nota" style="margin:0;color:var(--tinta)">Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>. También para verlos, corregirlos o darte de baja.</p>
+      <a class="btn bloque grande" href="${telHref()}" style="display:block;box-sizing:border-box;text-decoration:none">📞 Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
+      <p class="nota" style="margin:0;color:var(--tinta)">${esc(IG_CONFIG.CONTACTO_TEL)}</p>
+    </div>`;
 let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
 
 function pedirCodigo(msg = "") {
@@ -53,7 +62,8 @@ function pedirCodigo(msg = "") {
       <input class="buscar grande" name="c" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.2em;font-weight:700" required>
       <button class="btn bloque grande">Entrar</button>
       <p class="nota" style="text-align:center;color:var(--rojo)">${esc(msg)}</p>
-    </form>`;
+    </form>
+    ${tarjetaContacto()}`;
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
@@ -98,11 +108,13 @@ function pintar(d) {
         <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes.</p>
         <p style="margin:0"><b>Para qué:</b> solo para organizar el reparto de comida de los viernes. No se venden ni se comparten con nadie.</p>
         <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña.</p>
-        <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras. Habla con ${esc(IG_CONFIG.CONTACTO_NOMBRE)}: <a href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>.</p>
+        <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
+        <p style="margin:0"><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
         <p class="nota" style="margin:0">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
         <p class="nota" style="margin:0">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
       </div>
     </details>
+    ${tarjetaContacto()}
     ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
     <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
