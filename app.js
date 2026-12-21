@@ -205,7 +205,7 @@ function bloqueAvisos() {
   return `<div class="card" style="margin-bottom:12px;background:var(--azul-claro);border-color:#c5dcea">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
-        <div class="nota">Aviso automático de lunes a viernes a las 10:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
+        <div class="nota">Aviso automático los miércoles a las 12:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
       <button class="btn" id="btnAvisar" ${n && preguntar() ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
     </div>
     <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>

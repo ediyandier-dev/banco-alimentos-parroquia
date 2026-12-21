@@ -177,7 +177,7 @@ grant execute on function public.ig_es_admin() to authenticated;
 
 -- ---------- Avisos push y códigos de invitación ----------
 -- Migraciones: iglesia_avisos_push (ig_push, ig_envios, ig_config privada, ig_portal_push_alta/baja,
--- ig_sistema_avisos, ig_avisos_voluntario, ig_registrar_envio), iglesia_cron_jueves (pg_cron jueves 18:00 Madrid
+-- ig_sistema_avisos, ig_avisos_voluntario, ig_registrar_envio), iglesia_cron_jueves (pg_cron, ahora miércoles 12:00 Madrid
 -- -> Edge Function ig-avisos) e iglesia_invitaciones_voluntarios (ig_invitaciones, ig_crear_invitacion,
 -- ig_registrarme(nombre, codigo)). Las claves VAPID privadas y el secreto del cron viven solo en ig_config.
 -- ig__destinos (aviso automático y «Enviar aviso ahora») excluye a las familias con a_domicilio = true.

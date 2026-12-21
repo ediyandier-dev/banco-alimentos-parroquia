@@ -157,7 +157,7 @@ function pintar(d) {
   document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
-/* ---------- App instalable + avisos de los jueves ---------- */
+/* ---------- App instalable + avisos del reparto ---------- */
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -187,7 +187,7 @@ async function pintarAvisos() {
   if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.</p>`);
   let sub = null; try { sub = await miSub(); } catch {}
   if (sub && Notification.permission === "granted") {
-    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">${aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada día. Si una semana no la necesitas, dínoslo aquí." : "De lunes a viernes a las 10:00 te preguntaremos si vienes, hasta que respondas. Solo tienes que tocar el aviso."}</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
+    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">${aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso."}</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
     document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
     sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió
     return;
