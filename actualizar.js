@@ -3,14 +3,24 @@
    (los que usó el navegador, de su caché) con los que hay publicados ahora.
    Cada página puede avisar también de datos nuevos con window.IG_DATOS = { hayCambios, recargar }. */
 (() => {
-  const CADA = 5 * 60 * 1000, MINIMO = 30 * 1000;
+  const CADA = 2 * 60 * 1000, MINIMO = 15 * 1000, ESPERA = 15 * 1000;
   const paginaInicial = location.href.split("#")[0];
   // La dirección cambia sin recargar (?c=código), así que se mira siempre la que cargaría el botón
   const archivos = (pagina) => [pagina, ...[...document.querySelectorAll('script[src],link[rel="stylesheet"]')]
     .map((e) => e.src || e.href).filter((u) => new URL(u).origin === location.origin)];
-  const leer = async (pagina, cache) => {
+  // Al dormirse el móvil, una petición puede quedarse sin respuesta para siempre: se corta a los 15 segundos
+  const conLimite = (promesa) => {
+    let t;
+    return Promise.race([promesa, new Promise((_, no) => (t = setTimeout(() => no(new Error("Sin respuesta")), ESPERA)))]).finally(() => clearTimeout(t));
+  };
+  const leer = (pagina, cache) => {
+    const corte = new AbortController();
+    // Sin cancelarla, la petición colgada bloquearía las siguientes al mismo archivo
+    return conLimite(leerArchivos(pagina, cache, corte.signal)).finally(() => corte.abort());
+  };
+  const leerArchivos = async (pagina, cache, signal) => {
     const textos = await Promise.all(archivos(pagina).map(async (u) => {
-      const r = await fetch(u, { cache });
+      const r = await fetch(u, { cache, signal });
       if (!r.ok) throw new Error(`${r.status} ${u}`);
       return r.text();
     }));
@@ -22,23 +32,29 @@
   const guardar = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
   const sacar = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
 
-  let abierta = null, publicada = null, tipo = null, ultima = 0, mirando = false, barra = null;
+  let abierta = null, publicada = null, tipo = null, ultima = 0, mirando = false, barra = null, reloj;
 
   async function mirar() {
-    if (mirando || document.hidden || Date.now() - ultima < MINIMO) return;
+    if (mirando) return;
+    if (document.hidden) return programar(CADA);
+    const falta = ultima + MINIMO - Date.now();
+    if (falta > 0) return programar(falta);
     mirando = true; ultima = Date.now();
-    let version = false, datos = false;
+    let version = false, datos = false, fallo = false;
     try {
       abierta ??= await leer(paginaInicial, "force-cache");
       publicada = await leer(location.href.split("#")[0], "no-cache");
       // Si ya se intentó cargar esa misma versión, no insistir en bucle
       version = publicada !== abierta && publicada !== sacar("ig_version_pedida");
-    } catch (e) { version = tipo === "version"; console.warn("No se ha podido mirar si hay versión nueva", e); }
-    try { datos = !version && !!(await window.IG_DATOS?.hayCambios()); }
-    catch (e) { datos = tipo === "datos"; console.warn("No se ha podido mirar si hay datos nuevos", e); }
+    } catch (e) { fallo = true; version = tipo === "version"; console.warn("No se ha podido mirar si hay versión nueva", e); }
+    try { datos = !version && !!(await conLimite(Promise.resolve(window.IG_DATOS?.hayCambios()))); }
+    catch (e) { fallo = true; datos = tipo === "datos"; console.warn("No se ha podido mirar si hay datos nuevos", e); }
     mirando = false;
     mostrar(version ? "version" : datos ? "datos" : null);
+    // Al volver a la app, la red del móvil tarda un poco: si falla, se repite enseguida
+    programar(fallo ? MINIMO : CADA);
   }
+  function programar(ms) { clearTimeout(reloj); reloj = setTimeout(mirar, ms); }
 
   function mostrar(nuevo) {
     if (nuevo === tipo) return;
@@ -98,6 +114,6 @@
   }
   addEventListener("load", mirar);
   document.addEventListener("visibilitychange", mirar);
-  addEventListener("online", mirar);
-  setInterval(mirar, CADA);
+  // En la app instalada de iPhone no siempre llega visibilitychange
+  for (const e of ["pageshow", "focus", "online"]) addEventListener(e, mirar);
 })();
