@@ -1,5 +1,5 @@
 /* Fiesta de cumpleaños: tarjeta con tarta y animación de confeti, sin librerías.
-   La usan «Mi bolsa» (el mismo día del cumpleaños) y el panel (vista previa).
+   La usan, el mismo día del cumpleaños, «Mi bolsa» y el panel, que además tiene vista previa.
    IG_FIESTA.tarjeta(nombres) da el HTML; IG_FIESTA.enganchar(caja, { clave }) le da vida.
    Con `clave`, el confeti salta una vez cada vez que se abre la app, aunque la pantalla se repinte.
    IG_FIESTA.reabrir() cuenta como abrirla otra vez: después hay que llamar a enganchar. */
