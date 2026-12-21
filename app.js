@@ -169,7 +169,7 @@ function bloqueAvisos() {
   return `<div class="card" style="margin-bottom:12px;background:var(--azul-claro);border-color:#c5dcea">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
-        <div class="nota">Aviso automático de lunes a viernes a las 10:00 a quien no haya respondido.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
+        <div class="nota">Aviso automático de lunes a viernes a las 10:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
       <button class="btn" id="btnAvisar" ${n ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
     </div>
     <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>
@@ -180,11 +180,11 @@ function enganchaAvisos() {
   const ba = $("#btnAnuncio"); if (ba) ba.onclick = abrirAnuncios;
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
-    if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que aún no han respondido?")) return;
+    if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que recogen y aún no han respondido?\n\nLas de domicilio no lo reciben.")) return;
     b.disabled = true; b.textContent = "Enviando…";
     const { data, error } = await sb.functions.invoke("ig-avisos", { body: {} });
     if (falla(error)) { b.disabled = false; b.textContent = "Enviar aviso ahora"; return; }
-    toast(data.destinatarios ? `Aviso enviado a ${data.enviados} móvil${data.enviados === 1 ? "" : "es"}` : "Todas las familias con avisos ya han respondido");
+    toast(data.destinatarios ? `Aviso enviado a ${data.enviados} móvil${data.enviados === 1 ? "" : "es"}` : "Todas las familias que recogen y tienen avisos ya han respondido");
     await cargarAvisos(); pintar(false);
   };
 }
