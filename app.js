@@ -210,11 +210,13 @@ function bloqueAvisos() {
     </div>
     <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>
     <div class="nota" style="margin-top:4px">Para cambios de horario, avisos o cualquier novedad. Les llega al móvil y se queda en su portal.</div>
+    <button class="btn sec bloque" id="btnCumples" style="margin-top:10px">🎂 Próximos cumpleaños</button>
     <button class="btn sec bloque" id="btnCalendario" style="margin-top:10px">📅 Ver los repartos en Google Calendar</button>
     </div>`;
 }
 function enganchaAvisos() {
   const ba = $("#btnAnuncio"); if (ba) ba.onclick = abrirAnuncios;
+  const bu = $("#btnCumples"); if (bu) bu.onclick = () => abrirCumples();
   const bc = $("#btnCalendario"); if (bc) bc.onclick = () => abrirCalendario();
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
@@ -345,6 +347,62 @@ async function listarAnuncios() {
     if (!confirm("¿Quitar este aviso del portal de las familias? Si cambiaba el día o la hora del reparto, el calendario vuelve a lo habitual.")) return;
     const { error } = await sb.from("ig_anuncios").update({ visible: false }).eq("id", +b.dataset.quitarAnuncio);
     if (!falla(error)) { toast("Aviso quitado del portal"); listarAnuncios(); pintar(); }
+  }));
+}
+/* ---------- Próximos cumpleaños (se ven en «Mi bolsa» desde 30 días antes) ---------- */
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const diasDe = (mes) => new Date(2024, mes, 0).getDate(); // 2024 es bisiesto: febrero llega al 29
+async function abrirCumples(c = {}) {
+  const opciones = (lista, elegido) => `<option value="">Elige</option>` + lista.map(([v, t]) => `<option value="${v}" ${v === elegido ? "selected" : ""}>${t}</option>`).join("");
+  const dias = (mes, dia) => opciones(Array.from({ length: mes ? diasDe(mes) : 31 }, (_, i) => [i + 1, i + 1]), dia);
+  abrirModal(`<h2>🎂 ${c.id ? "Editar cumpleaños" : "Próximos cumpleaños"}</h2>
+    <form id="fCumple" class="pila">
+      <label class="campo">Nombre, sin apellidos<input name="nombre" maxlength="40" required autocomplete="off" placeholder="Ej: Lucía" value="${esc(c.nombre)}"></label>
+      <div class="rejilla">
+        <label class="campo">Día<select name="dia" required>${dias(c.mes, c.dia)}</select></label>
+        <label class="campo">Mes<select name="mes" required>${opciones(MESES.map((m, i) => [i + 1, m]), c.mes)}</select></label>
+      </div>
+      <p class="nota" style="margin:0">Lo verán todas las familias en «Mi bolsa» desde 30 días antes. Se repite solo cada año y no manda notificación.<br>🔒 Pon solo a quien te haya dicho que sí. Si es menor, pregunta a sus padres.</p>
+      <button class="btn bloque">${c.id ? "Guardar cambios" : "Añadir cumpleaños"}</button>
+      ${c.id ? `<button type="button" class="btn sec bloque" id="btnCumpleVolver">Cancelar</button>` : ""}
+    </form>
+    ${c.id ? "" : `<h3 style="margin:18px 0 6px">Cumpleaños guardados</h3>
+    <div id="listaCumples"><p class="nota">Cargando…</p></div>
+    <button class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`}`);
+  const f = $("#fCumple");
+  f.mes.onchange = () => { const d = +f.dia.value; f.dia.innerHTML = dias(+f.mes.value, d); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const nombre = f.nombre.value.trim(), dia = +f.dia.value, mes = +f.mes.value;
+    if (!nombre) { toast("Escribe el nombre."); return; }
+    const btn = f.querySelector("button"); btn.disabled = true;
+    const { error } = c.id
+      ? await sb.from("ig_cumpleanos").update({ nombre, dia, mes }).eq("id", c.id)
+      : await sb.from("ig_cumpleanos").insert({ nombre, dia, mes, por: S.yo.nombre });
+    if (falla(error)) { btn.disabled = false; return; }
+    toast(c.id ? "Cambios guardados ✓" : "Cumpleaños añadido ✓"); abrirCumples();
+  };
+  if (c.id) $("#btnCumpleVolver").onclick = () => abrirCumples(); else listarCumples();
+}
+async function listarCumples() {
+  const { data, error } = await sb.from("ig_cumpleanos").select("*, ig_proximo_cumple").order("ig_proximo_cumple").order("nombre");
+  const caja = $("#listaCumples"); if (!caja) return;
+  if (falla(error)) { caja.innerHTML = `<p class="nota">No se han podido cargar.</p>`; return; }
+  if (!data.length) { caja.innerHTML = `<p class="nota">Todavía no hay ninguno. Añade el primero arriba.</p>`; return; }
+  const hoy = iso(hoyMadrid()), limite = sumarDias(hoy, 30);
+  const cuandoSale = (d) => d === hoy ? `<span class="tag ok">🎉 Es hoy</span>` : d <= limite ? `<span class="tag ok">Ya sale en «Mi bolsa»</span>` : `<span class="tag">Saldrá el ${fechaCorta(sumarDias(d, -30))}</span>`;
+  caja.innerHTML = data.map((c) => `<div class="prod">
+      <div class="n"><b>${esc(c.nombre)}</b> · ${c.dia} de ${MESES[c.mes - 1]}<div class="meta">${cuandoSale(c.ig_proximo_cumple)}</div></div>
+      <button class="icono-btn" style="height:44px" data-editar-cumple="${c.id}" aria-label="Editar el cumpleaños de ${esc(c.nombre)}">✏️</button>
+      <button class="icono-btn" style="height:44px" data-borrar-cumple="${c.id}" aria-label="Borrar el cumpleaños de ${esc(c.nombre)}">🗑️</button>
+    </div>`).join("");
+  const el = (id) => data.find((c) => c.id === +id);
+  $$("[data-editar-cumple]").forEach((b) => (b.onclick = () => { abrirCumples(el(b.dataset.editarCumple)); $("#modalHoja").scrollTop = 0; }));
+  $$("[data-borrar-cumple]").forEach((b) => (b.onclick = async () => {
+    const c = el(b.dataset.borrarCumple);
+    if (!confirm(`¿Borrar el cumpleaños de ${c.nombre}? Dejará de salir en «Mi bolsa».`)) return;
+    const { error } = await sb.from("ig_cumpleanos").delete().eq("id", c.id);
+    if (!falla(error)) { toast("Cumpleaños borrado"); listarCumples(); }
   }));
 }
 /* ---------- Calendario del equipo (Google Calendar, iPhone) ---------- */

@@ -97,6 +97,10 @@ function pintar(d) {
       <p style="margin:6px 0 2px;font-weight:800;font-size:18px">${esc(a.titulo)}</p>
       <p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45">${esc(a.texto)}</p>
     </div>`).join("")}
+    ${d.cumples?.length ? `<div class="card" style="background:#fdeef3;border-color:#efc4d3;text-align:left">
+      <div class="nota" style="font-weight:700;color:#8a2f50">🎂 PRÓXIMOS CUMPLEAÑOS</div>
+      ${d.cumples.map((c) => `<div style="margin-top:6px;font-size:16px;overflow-wrap:anywhere">${c.hoy ? `🎉 <b>¡Hoy es el cumple de ${esc(c.nombre)}! Felicidades</b>` : `<b>${esc(c.nombre)}</b> · ${esc(fecha(c.fecha))}`}</div>`).join("")}
+    </div>` : ""}
     ${d.versiculo ? `<div class="card" style="background:#fffaf0;border-color:#ecd9b4;text-align:center">
       <div class="nota" style="font-weight:700;letter-spacing:.04em">📖 PALABRA DE DIOS DE HOY</div>
       <p style="margin:8px 0 4px;font-size:17px;line-height:1.5;font-style:italic">«${esc(d.versiculo.texto)}»</p>
@@ -126,9 +130,9 @@ function pintar(d) {
       <summary style="cursor:pointer;font-weight:700">🔒 Tus datos y privacidad</summary>
       <div class="pila" style="margin-top:8px;color:var(--tinta)">
         <p style="margin:0"><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
-        <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes.</p>
-        <p style="margin:0"><b>Para qué:</b> solo para organizar el reparto de comida de los viernes. No se venden ni se comparten con nadie.</p>
-        <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña.</p>
+        <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
+        <p style="margin:0"><b>Para qué:</b> para organizar el reparto de comida de los viernes. Los cumpleaños, solo para felicitaros. No se venden ni se comparten con nadie de fuera.</p>
+        <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
         <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
         <p style="margin:0"><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
         <p class="nota" style="margin:0">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
