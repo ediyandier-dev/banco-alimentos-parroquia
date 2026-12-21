@@ -77,6 +77,11 @@ function pintar(d) {
     <img src="icon.svg" class="logo" alt="">
     <p class="sub" style="margin:0">Hola,</p>
     <h1 style="margin-bottom:8px">${esc(d.nombre)}</h1>
+    ${(d.anuncios || []).map((a) => `<div class="card" style="background:#fff4e5;border-color:#f0c58a;text-align:left">
+      <div class="nota" style="font-weight:700;color:#8a4d12">📢 AVISO DEL EQUIPO · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
+      <p style="margin:6px 0 2px;font-weight:800;font-size:18px">${esc(a.titulo)}</p>
+      <p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45">${esc(a.texto)}</p>
+    </div>`).join("")}
     ${d.versiculo ? `<div class="card" style="background:#fffaf0;border-color:#ecd9b4;text-align:center">
       <div class="nota" style="font-weight:700;letter-spacing:.04em">📖 PALABRA DE DIOS DE HOY</div>
       <p style="margin:8px 0 4px;font-size:17px;line-height:1.5;font-style:italic">«${esc(d.versiculo.texto)}»</p>
@@ -156,7 +161,7 @@ async function pintarAvisos() {
   const el = document.getElementById("avisos"); if (!el) return;
   const caj = (html) => (el.innerHTML = `<div class="card pila" style="margin-top:12px;background:var(--azul-claro);border-color:#c5dcea">${html}</div>`);
   if (!pushOK) {
-    if (esIOS && !instalada) return caj(`<b>🔔 Recibe el aviso cada jueves</b>
+    if (esIOS && !instalada) return caj(`<b>🔔 Recibe el aviso del reparto</b>
       <ol style="margin:0;padding-left:20px;line-height:1.6">
         <li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆️</span> de abajo.</li>
         <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
@@ -164,15 +169,15 @@ async function pintarAvisos() {
       </ol>`);
     return caj(`<b>🔔 Avisos</b><p class="nota" style="margin:0">Este navegador no permite avisos. Abre este enlace con Chrome o Safari.</p>`);
   }
-  if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos cada jueves.</p>`);
+  if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.</p>`);
   let sub = null; try { sub = await miSub(); } catch {}
   if (sub && Notification.permission === "granted") {
-    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">Cada jueves a mediodía te preguntaremos si vienes. Solo tienes que tocar el aviso.</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
+    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">De lunes a viernes a las 10:00 te preguntaremos si vienes, hasta que respondas. Solo tienes que tocar el aviso.</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
     document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
     sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió
     return;
   }
-  caj(`<b>🔔 Que te avisemos cada jueves</b><p class="nota" style="margin:0">Te mandamos un aviso al móvil para que nos digas si vienes. Sin dar tu teléfono.</p><button class="btn bloque grande" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota" style="margin:0">Consejo: ${esIOS ? "toca Compartir ⬆️ y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
+  caj(`<b>🔔 Que te avisemos</b><p class="nota" style="margin:0">Te mandamos un aviso al móvil para que nos digas si vienes. Sin dar tu teléfono.</p><button class="btn bloque grande" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota" style="margin:0">Consejo: ${esIOS ? "toca Compartir ⬆️ y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
   document.getElementById("btnAvisos").onclick = async (e) => {
     e.target.disabled = true; e.target.textContent = "Activando…";
     try {
