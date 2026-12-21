@@ -1,5 +1,5 @@
 // Banco de alimentos · Avisos push a las familias
-//  - Automática (pg_cron, lunes a viernes 10:00 Madrid): body { secreto }  -> «¿Vienes este viernes?» + Palabra de Dios
+//  - Automática (pg_cron, miércoles 12:00 Madrid): body { secreto }  -> «¿Vienes este viernes?» + Palabra de Dios
 //  - Manual desde el panel: Authorization: Bearer <sesión del voluntario>, body { todas?, familia? }
 //  - Aviso libre del equipo (cambios de horario, etc.): body { anuncio: id } -> a todas las familias con avisos
 // Si el equipo ha movido el reparto de la semana, la pregunta lleva el día y la hora nuevos.
