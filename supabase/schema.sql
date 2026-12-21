@@ -181,3 +181,6 @@ grant execute on function public.ig_es_admin() to authenticated;
 -- -> Edge Function ig-avisos) e iglesia_invitaciones_voluntarios (ig_invitaciones, ig_crear_invitacion,
 -- ig_registrarme(nombre, codigo)). Las claves VAPID privadas y el secreto del cron viven solo en ig_config.
 -- ig__destinos (aviso automático y «Enviar aviso ahora») excluye a las familias con a_domicilio = true.
+
+-- ---------- Calendario del equipo ----------
+-- Ver supabase/calendario.sql (migración iglesia_calendario_equipo) y supabase/functions/ig-calendario.

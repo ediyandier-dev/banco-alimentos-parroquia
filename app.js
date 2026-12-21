@@ -174,10 +174,12 @@ function bloqueAvisos() {
     </div>
     <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>
     <div class="nota" style="margin-top:4px">Para cambios de horario, avisos o cualquier novedad. Les llega al móvil y se queda en su portal.</div>
+    <button class="btn sec bloque" id="btnCalendario" style="margin-top:10px">📅 Ver los repartos en Google Calendar</button>
     </div>`;
 }
 function enganchaAvisos() {
   const ba = $("#btnAnuncio"); if (ba) ba.onclick = abrirAnuncios;
+  const bc = $("#btnCalendario"); if (bc) bc.onclick = () => abrirCalendario();
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
     if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que recogen y aún no han respondido?\n\nLas de domicilio no lo reciben.")) return;
@@ -189,6 +191,49 @@ function enganchaAvisos() {
   };
 }
 /* ---------- Avisos libres a las familias (cambios de horario, novedades…) ---------- */
+function camposCambio(a = {}) {
+  const semanas = [0, 7, 14, 21, 28, 35].map((n) => sumarDias(viernesBase(), n));
+  if (a.cal_viernes && !semanas.includes(a.cal_viernes)) semanas.unshift(a.cal_viernes);
+  return `<label class="campo">Semana del viernes<select name="viernes">${semanas.map((v) => `<option value="${v}" ${v === a.cal_viernes ? "selected" : ""}>${fechaLarga(v)}</option>`).join("")}</select></label>
+        <label class="check" style="font-size:15px"><input type="checkbox" name="suspendido" ${a.cal_suspendido ? "checked" : ""}> Esa semana no hay reparto</label>
+        <div class="rejilla" data-nuevo-dia>
+          <label class="campo">Nuevo día<input type="date" name="dia" value="${a.cal_dia || ""}"></label>
+          <label class="campo">Hora<input type="time" name="hora" value="${(a.cal_hora || "").slice(0, 5)}"></label>
+        </div>`;
+}
+function enganchaCambio(f, activo) {
+  const pinta = () => {
+    const sin = f.suspendido.checked;
+    $("[data-nuevo-dia]", f).classList.toggle("oculto", sin);
+    f.dia.required = activo() && !sin;
+    if (!f.dia.value) f.dia.value = f.viernes.value;
+  };
+  f.suspendido.onchange = pinta;
+  f.viernes.onchange = () => { f.dia.value = f.viernes.value; };
+  pinta();
+  return pinta;
+}
+function leerCambio(f) {
+  const sin = f.suspendido.checked;
+  return { cal_viernes: f.viernes.value, cal_suspendido: sin, cal_dia: sin ? null : f.dia.value, cal_hora: sin ? null : f.hora.value || null };
+}
+function abrirCambioAnuncio(a) {
+  abrirModal(`<h2>📅 Cambio de reparto</h2>
+    <p><b>${esc(a.titulo)}</b><br><span class="nota">${esc(a.texto)}</span></p>
+    <form id="fCambio" class="pila">
+      ${camposCambio(a)}
+      <p class="nota" style="margin:0">Solo cambia el calendario del equipo. No se manda nada a las familias.</p>
+      <button class="btn bloque">Guardar en el calendario</button>
+      ${a.cal_viernes ? `<button type="button" class="btn peligro bloque" id="btnSinCambio">Quitar el cambio del calendario</button>` : ""}
+      <button type="button" class="btn sec bloque" id="btnVolverAvisos">Volver</button>
+    </form>`);
+  const f = $("#fCambio");
+  enganchaCambio(f, () => true);
+  const guardar = async (c) => { const { error } = await sb.from("ig_anuncios").update(c).eq("id", a.id); if (!falla(error)) { toast("Calendario actualizado ✓"); abrirAnuncios(); } };
+  f.onsubmit = (e) => { e.preventDefault(); guardar(leerCambio(f)); };
+  $("#btnVolverAvisos").onclick = abrirAnuncios;
+  if (a.cal_viernes) $("#btnSinCambio").onclick = () => guardar({ cal_viernes: null, cal_suspendido: false, cal_dia: null, cal_hora: null });
+}
 async function abrirAnuncios() {
   const conAvisos = activas().filter((f) => S.push.has(f.id)).length;
   abrirModal(`<h2>📢 Aviso a las familias</h2>
@@ -196,19 +241,28 @@ async function abrirAnuncios() {
       <label class="campo">Título<input name="titulo" maxlength="80" required placeholder="Ej: Cambio de horario este viernes"></label>
       <label class="campo">Mensaje<textarea name="texto" rows="4" maxlength="600" required placeholder="Ej: Este viernes el reparto será de 17:00 a 19:00."></textarea></label>
       <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" name="push" checked style="width:20px;height:20px"> Mandar también notificación al móvil (${conAvisos} familia${conAvisos === 1 ? "" : "s"} con avisos)</label>
+      <label class="check" style="font-size:15px"><input type="checkbox" name="cambia"> 📅 Este aviso cambia el día o la hora del reparto</label>
+      <div id="cajaCambio" class="pila oculto" style="background:var(--crema);border-radius:12px;padding:12px">
+        ${camposCambio()}
+        <p class="nota" style="margin:0">Solo cambia el calendario del equipo. Escribe también el cambio en el mensaje, que es lo que leen las familias.</p>
+      </div>
       <p class="nota" style="margin:0">Todas las familias lo verán en su portal durante 3 semanas, tengan o no los avisos activados.</p>
       <button class="btn bloque">Publicar aviso</button>
     </form>
     <h3 style="margin:18px 0 6px">Avisos publicados</h3>
     <div id="listaAnuncios" class="pila"><p class="nota">Cargando…</p></div>
     <button class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`);
-  $("#fAnuncio").onsubmit = async (e) => {
+  const fa = $("#fAnuncio");
+  const pintarCambio = enganchaCambio(fa, () => fa.cambia.checked);
+  fa.cambia.onchange = () => { $("#cajaCambio").classList.toggle("oculto", !fa.cambia.checked); pintarCambio(); };
+  fa.onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target, titulo = f.titulo.value.trim(), texto = f.texto.value.trim();
     if (!titulo || !texto) return;
+    const cambio = f.cambia.checked ? leerCambio(f) : {};
     if (f.push.checked && !confirm(`¿Publicar el aviso y mandarlo al móvil de las familias?\n\n${titulo}\n${texto}`)) return;
     const btn = f.querySelector("button"); btn.disabled = true; btn.textContent = "Publicando…";
-    const { data, error } = await sb.from("ig_anuncios").insert({ titulo, texto, por: S.yo.nombre }).select().single();
+    const { data, error } = await sb.from("ig_anuncios").insert({ titulo, texto, por: S.yo.nombre, ...cambio }).select().single();
     if (falla(error)) { btn.disabled = false; btn.textContent = "Publicar aviso"; return; }
     let msg = "Aviso publicado en el portal ✓";
     if (f.push.checked) {
@@ -218,7 +272,7 @@ async function abrirAnuncios() {
         msg = `Aviso publicado y enviado a ${r.data.enviados} móvil${r.data.enviados === 1 ? "" : "es"} ✓`;
       }
     }
-    toast(msg); f.reset(); btn.disabled = false; btn.textContent = "Publicar aviso"; listarAnuncios();
+    toast(msg); f.reset(); fa.cambia.onchange(); btn.disabled = false; btn.textContent = "Publicar aviso"; listarAnuncios();
   };
   listarAnuncios();
 }
@@ -231,13 +285,68 @@ async function listarAnuncios() {
   caja.innerHTML = data.map((a) => `<div class="card" style="padding:10px 12px;${a.visible && !viejo(a.created_at) ? "" : "opacity:.55"}">
       <b>${esc(a.titulo)}</b><div style="white-space:pre-wrap;margin:4px 0">${esc(a.texto)}</div>
       <div class="nota">${cuando(a.created_at)} · ${esc(a.por || "")} · ${a.enviados ? `📱 ${a.enviados}` : "sin notificación"} · ${!a.visible ? "quitado del portal" : viejo(a.created_at) ? "ya no sale en el portal" : "visible en el portal"}</div>
-      ${a.visible && !viejo(a.created_at) ? `<button class="enlace" data-quitar-anuncio="${a.id}" style="padding:0">Quitar del portal</button>` : ""}
+      ${a.cal_viernes && a.visible ? `<div class="nota">📅 ${a.cal_suspendido ? `Sin reparto la semana del ${fechaCorta(a.cal_viernes)}` : `Reparto: ${fechaLarga(a.cal_dia || a.cal_viernes)}${a.cal_hora ? ` a las ${a.cal_hora.slice(0, 5)}` : ""}`}</div>` : ""}
+      ${a.visible && !viejo(a.created_at) ? `<button class="enlace" data-quitar-anuncio="${a.id}" style="padding:0">Quitar del portal</button> · <button class="enlace" data-cal-anuncio="${a.id}" style="padding:0">📅 ${a.cal_viernes ? "Editar el cambio de reparto" : "Cambia el día o la hora"}</button>` : ""}
     </div>`).join("");
+  $$("[data-cal-anuncio]").forEach((b) => (b.onclick = () => abrirCambioAnuncio(data.find((a) => a.id === +b.dataset.calAnuncio))));
   $$("[data-quitar-anuncio]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("¿Quitar este aviso del portal de las familias?")) return;
+    if (!confirm("¿Quitar este aviso del portal de las familias? Si cambiaba el día o la hora del reparto, el calendario vuelve a lo habitual.")) return;
     const { error } = await sb.from("ig_anuncios").update({ visible: false }).eq("id", +b.dataset.quitarAnuncio);
     if (!falla(error)) { toast("Aviso quitado del portal"); listarAnuncios(); }
   }));
+}
+/* ---------- Calendario del equipo (Google Calendar, iPhone) ---------- */
+const PANEL_URL = "https://ediyandier-dev.github.io/banco-alimentos-parroquia/";
+function urlSoloUno(r, lugar) {
+  // Abre Google Calendar con este reparto ya escrito: funciona también desde el móvil
+  const d = r.dia.replace(/-/g, "");
+  const fin = () => { const [h, m] = r.hora.split(":").map(Number); return r.hora_fin || `${String(Math.min(h + 1, 23)).padStart(2, "0")}:${String(h >= 23 ? 59 : m).padStart(2, "0")}`; };
+  const fechas = r.hora ? `${d}T${r.hora.replace(":", "")}00/${d}T${fin().replace(":", "")}00` : `${d}/${sumarDias(r.dia, 1).replace(/-/g, "")}`;
+  const q = new URLSearchParams({ action: "TEMPLATE", text: "🛍️ Reparto de comida", dates: fechas, ctz: "Europe/Madrid", details: [...r.avisos.map((a) => `📢 ${a.titulo}\n${a.texto}`), PANEL_URL].join("\n\n") });
+  if (lugar) q.set("location", lugar);
+  return "https://calendar.google.com/calendar/render?" + q;
+}
+async function abrirCalendario(nuevo = false) {
+  const [r, b] = await Promise.all([sb.rpc("ig_mi_calendario", { p_nuevo: nuevo }), sb.from("ig_calendario").select("*").single()]);
+  if (falla(r.error) || falla(b.error)) return;
+  const cal = r.data.calendario, base = b.data, hoy = iso(hoyMadrid());
+  const url = `${C.SUPABASE_URL}/functions/v1/ig-calendario/${r.data.token}.ics`;
+  const webcal = url.replace(/^https:/, "webcal:");
+  const google = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcal);
+  const prox = cal.repartos.filter((x) => (x.suspendido ? x.viernes : x.dia) >= hoy).slice(0, 4);
+  const sig = prox.find((x) => !x.suspendido);
+  const linea = (x) => x.suspendido ? `❌ <b>${esc(fechaLarga(x.viernes))}</b>: no hay reparto` : `🛍️ <b>${esc(fechaLarga(x.dia))}</b>${x.hora ? ` a las ${x.hora}` : ""}${x.cambiado ? ` <span class="tag aviso">Cambio</span>` : ""}`;
+  abrirModal(`<h2>📅 Calendario del equipo</h2>
+    <div class="card" style="margin-bottom:12px">${prox.map((x) => `<div style="padding:3px 0">${linea(x)}</div>`).join("")}</div>
+    <div class="pila">
+      <a class="btn bloque" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(google)}">Añadir todos a Google Calendar</a>
+      <p class="nota" style="margin:0"><b>Ábrelo desde un ordenador</b>: Google no deja añadir calendarios desde el móvil. Pulsa «Añadir» y luego lo verás también en el móvil.</p>
+      <button class="btn sec bloque" id="btnCopCal">📋 Copiar mi enlace del calendario</button>
+      <p class="nota" style="margin:0">Si el botón no lo añade: en Google Calendar, «Otros calendarios» → + → «Desde URL», y pega el enlace.</p>
+      <a class="btn sec bloque" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none" href="${esc(webcal)}">Añadir al calendario del iPhone</a>
+      ${sig ? `<a class="btn sec bloque" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(urlSoloUno(sig, cal.lugar))}">Añadir solo el del ${esc(fechaCorta(sig.dia))} (sirve en el móvil)</a>` : ""}
+      <p class="nota" style="margin:0">⏳ Google puede tardar un día o más en recoger un cambio. Si es urgente, avisa también al equipo.<br>🔒 El enlace es solo tuyo, no lo compartas. No lleva nombres de familias. <button class="enlace" id="btnNuevoCal" style="padding:0">Cambiar mi enlace</button></p>
+    </div>
+    ${S.yo.es_admin ? `<h3 style="margin:18px 0 6px">Hora y lugar habituales</h3>
+    <form id="fCal" class="pila">
+      <div class="rejilla">
+        <label class="campo">Empieza<input type="time" name="hora" value="${esc((base.hora || "").slice(0, 5))}"></label>
+        <label class="campo">Termina<input type="time" name="hora_fin" value="${esc((base.hora_fin || "").slice(0, 5))}"></label>
+      </div>
+      <label class="campo">Lugar<input name="lugar" maxlength="200" value="${esc(base.lugar || "")}" placeholder="Calle, número y ciudad"></label>
+      <button class="btn sec bloque">Guardar</button>
+    </form>` : ""}
+    <button class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`);
+  $("#btnCopCal").onclick = async () => { await navigator.clipboard.writeText(url); toast("Enlace copiado ✓"); };
+  $("#btnNuevoCal").onclick = () => { if (confirm("¿Cambiar tu enlace? El calendario que ya añadiste dejará de actualizarse y tendrás que añadirlo otra vez.")) abrirCalendario(true); };
+  const fc = $("#fCal"); if (!fc) return;
+  fc.onsubmit = async (e) => {
+    e.preventDefault();
+    const hora = fc.hora.value || null, hora_fin = fc.hora_fin.value || null;
+    if (hora_fin && (!hora || hora_fin <= hora)) { toast("La hora de fin tiene que ser posterior a la de inicio."); return; }
+    const { error } = await sb.from("ig_calendario").update({ hora, hora_fin, lugar: fc.lugar.value.trim() || null }).eq("id", 1);
+    if (!falla(error)) { toast("Guardado ✓"); abrirCalendario(); }
+  };
 }
 async function cargarNotas() {
   const { data, error } = await sb.from("ig_notas").select("*").eq("leida", false).order("created_at", { ascending: false });
