@@ -1,7 +1,8 @@
 /* Fiesta de cumpleaños: tarjeta con tarta y animación de confeti, sin librerías.
    La usan «Mi bolsa» (el mismo día del cumpleaños) y el panel (vista previa).
    IG_FIESTA.tarjeta(nombres) da el HTML; IG_FIESTA.enganchar(caja, { clave }) le da vida.
-   Con `clave`, el confeti salta solo una vez por clave; después, solo al tocar la tarta. */
+   Con `clave`, el confeti salta una vez cada vez que se abre la app, aunque la pantalla se repinte.
+   IG_FIESTA.reabrir() cuenta como abrirla otra vez: después hay que llamar a enganchar. */
 window.IG_FIESTA = (() => {
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const azar = (a, b) => a + Math.random() * (b - a);
@@ -229,9 +230,7 @@ window.IG_FIESTA = (() => {
   }
 
   /* ---------- Vida de la tarjeta ---------- */
-  let vista = null; // por si el navegador no deja guardar
-  const yaVista = (k) => { try { return localStorage.getItem("ig_fiesta") === k; } catch { return vista === k; } };
-  const marcar = (k) => { vista = k; try { localStorage.setItem("ig_fiesta", k); } catch {} };
+  let lanzada = null; // en memoria: al abrir la app de nuevo, vuelve a saltar
 
   function enganchar(caja, { clave } = {}) {
     const t = caja.querySelector(".fiesta"); if (!t) return;
@@ -244,16 +243,11 @@ window.IG_FIESTA = (() => {
       sorpresa(r.left + r.width / 2, r.top + r.height * .25);
       encender = setTimeout(() => t.classList.remove("fi-soplada"), 3500);
     };
-    if (clave && yaVista(clave)) return;
-    // Empieza cuando la tarjeta se ve, no mientras se leen los avisos de encima
-    const ojo = new IntersectionObserver((e) => {
-      if (!e.some((x) => x.isIntersecting)) return;
-      ojo.disconnect();
-      if (clave) { if (yaVista(clave)) return; marcar(clave); }
-      t.classList.add("fi-entrada");
-      granFiesta();
-    }, { threshold: .6 });
-    ojo.observe(t);
+    if (clave && lanzada === clave) return;
+    if (clave) lanzada = clave;
+    t.classList.remove("fi-entrada"); void t.offsetWidth; // para repetir la entrada
+    t.classList.add("fi-entrada");
+    granFiesta();
   }
-  return { tarjeta, enganchar };
+  return { tarjeta, enganchar, reabrir: () => (lanzada = null) };
 })();

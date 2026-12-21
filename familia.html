@@ -151,8 +151,7 @@ function pintar(d) {
     if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
     pintar(data);
   }));
-  // La fiesta salta sola una vez al día en cada móvil, aunque se abra o se repinte más veces
-  if (hoyCumplen.length) window.IG_FIESTA?.enganchar(caja, { clave: hoyCumplen[0].fecha + "|" + hoyCumplen.map((c) => c.nombre).join("|") });
+  fiesta(hoyCumplen);
   pintarAvisos();
   caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; borrador.guardar(t.value); t.focus(); }));
   document.getElementById("txtNota").oninput = (e) => borrador.guardar(e.target.value);
@@ -168,6 +167,28 @@ function pintar(d) {
   };
   document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
+
+/* ---------- Confeti: salta cada vez que se abre la app el día del cumpleaños ---------- */
+let cumplenHoy = [];
+function fiesta(cumplen) {
+  cumplenHoy = cumplen;
+  if (cumplen.length) window.IG_FIESTA?.enganchar(caja, { clave: cumplen[0].fecha + "|" + cumplen.map((c) => c.nombre).join("|") });
+}
+// La app instalada no se recarga al volver: más de 30 segundos fuera cuenta como abrirla otra vez
+const diaMadrid = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
+let fueraDesde = null, diaVisto = diaMadrid();
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return void (fueraDesde = Date.now());
+  const fuera = fueraDesde ? Date.now() - fueraDesde : 0; fueraDesde = null;
+  if (!pintado) return;
+  if (diaVisto !== diaMadrid()) {
+    // Se quedó abierta de un día para otro: hay que saber quién cumple hoy
+    const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
+    if (error || !data || !pintado) return;
+    diaVisto = diaMadrid(); window.IG_FIESTA?.reabrir(); return pintar(data);
+  }
+  if (fuera > 30000) { window.IG_FIESTA?.reabrir(); fiesta(cumplenHoy); }
+});
 
 /* ---------- App instalable + avisos del reparto ---------- */
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
