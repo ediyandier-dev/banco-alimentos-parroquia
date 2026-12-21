@@ -1,4 +1,4 @@
-# Banco de alimentos · Asociación Centro Cristiano Talmíd
+# Centro Cristiano Finestrat Banco de Alimentos
 
 App web para organizar el reparto de comida de cada viernes.
 
