@@ -1,0 +1,103 @@
+/* Botón «Actualizar» del portal de familias y del panel.
+   No hay ningún número de versión que subir: compara los archivos con los que se abrió esta página
+   (los que usó el navegador, de su caché) con los que hay publicados ahora.
+   Cada página puede avisar también de datos nuevos con window.IG_DATOS = { hayCambios, recargar }. */
+(() => {
+  const CADA = 5 * 60 * 1000, MINIMO = 30 * 1000;
+  const paginaInicial = location.href.split("#")[0];
+  // La dirección cambia sin recargar (?c=código), así que se mira siempre la que cargaría el botón
+  const archivos = (pagina) => [pagina, ...[...document.querySelectorAll('script[src],link[rel="stylesheet"]')]
+    .map((e) => e.src || e.href).filter((u) => new URL(u).origin === location.origin)];
+  const leer = async (pagina, cache) => {
+    const textos = await Promise.all(archivos(pagina).map(async (u) => {
+      const r = await fetch(u, { cache });
+      if (!r.ok) throw new Error(`${r.status} ${u}`);
+      return r.text();
+    }));
+    // Una wifi con página de acceso responde otra cosa: no es una versión nueva
+    if (!textos[0].includes("actualizar.js")) throw new Error("Respuesta que no es la app");
+    return huella(textos.join("\0"));
+  };
+  const huella = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h + "-" + t.length; };
+  const guardar = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
+  const sacar = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+
+  let abierta = null, publicada = null, tipo = null, ultima = 0, mirando = false, barra = null;
+
+  async function mirar() {
+    if (mirando || document.hidden || Date.now() - ultima < MINIMO) return;
+    mirando = true; ultima = Date.now();
+    let version = false, datos = false;
+    try {
+      abierta ??= await leer(paginaInicial, "force-cache");
+      publicada = await leer(location.href.split("#")[0], "no-cache");
+      // Si ya se intentó cargar esa misma versión, no insistir en bucle
+      version = publicada !== abierta && publicada !== sacar("ig_version_pedida");
+    } catch (e) { version = tipo === "version"; console.warn("No se ha podido mirar si hay versión nueva", e); }
+    try { datos = !version && !!(await window.IG_DATOS?.hayCambios()); }
+    catch (e) { datos = tipo === "datos"; console.warn("No se ha podido mirar si hay datos nuevos", e); }
+    mirando = false;
+    mostrar(version ? "version" : datos ? "datos" : null);
+  }
+
+  function mostrar(nuevo) {
+    if (nuevo === tipo) return;
+    tipo = nuevo;
+    barra?.remove(); barra = null;
+    document.body.classList.toggle("con-actualizar", !!tipo);
+    if (!tipo) return;
+    barra = document.createElement("div");
+    barra.className = "actualizar no-print"; barra.setAttribute("role", "status");
+    barra.innerHTML = `<span></span><button type="button">Actualizar</button>`;
+    texto(tipo === "version" ? "Hay una versión nueva de la app" : "Hay novedades");
+    barra.querySelector("button").onclick = pulsar;
+    document.body.appendChild(barra);
+  }
+  const texto = (t) => (barra.querySelector("span").textContent = t);
+
+  // Lo que se guarda solo (data-guardado) no cuenta como texto a medias
+  const aMedias = () => [...document.querySelectorAll("input,textarea")].some((c) =>
+    c.offsetParent && !("guardado" in c.dataset) && !["checkbox", "radio", "hidden"].includes(c.type) && c.value !== c.defaultValue);
+
+  async function pulsar() {
+    const b = barra.querySelector("button");
+    if (aMedias() && !b.dataset.seguro) {
+      b.dataset.seguro = "1"; b.textContent = "Sí, actualizar";
+      return texto("Tienes algo escrito sin guardar. Si actualizas, se borra.");
+    }
+    b.disabled = true; b.textContent = "Actualizando…";
+    try {
+      if (tipo === "datos") { await window.IG_DATOS.recargar(); return mostrar(null); }
+      // Renueva la caché del navegador antes de recargar para no volver a abrir los archivos viejos
+      const pedida = await leer(location.href.split("#")[0], "reload");
+      guardar("ig_version_pedida", pedida); guardar("ig_actualizada", "1");
+      window.dispatchEvent(new Event("ig:antes-de-actualizar"));
+      location.reload();
+    } catch (e) {
+      console.error(e);
+      if (!barra) return;
+      b.disabled = false; b.textContent = "Actualizar"; delete b.dataset.seguro;
+      texto("No se ha podido actualizar. Mira si tienes conexión.");
+    }
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `
+    .actualizar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--tinta);color:#fff;border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:600}
+    .actualizar span{flex:1}
+    .actualizar button{flex:none;border:0;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:800;background:#fff;color:var(--verde);cursor:pointer}
+    body:has(#vApp:not(.oculto)) .actualizar{bottom:calc(78px + env(safe-area-inset-bottom))}
+    .con-actualizar{padding-bottom:84px}
+    .con-actualizar .toast{bottom:calc(160px + env(safe-area-inset-bottom))}`;
+  document.head.appendChild(css);
+
+  if (sacar("ig_actualizada")) {
+    try { sessionStorage.removeItem("ig_actualizada"); } catch {}
+    const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "App actualizada ✓";
+    document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
+  }
+  addEventListener("load", mirar);
+  document.addEventListener("visibilitychange", mirar);
+  addEventListener("online", mirar);
+  setInterval(mirar, CADA);
+})();
