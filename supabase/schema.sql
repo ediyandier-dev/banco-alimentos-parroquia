@@ -184,3 +184,4 @@ grant execute on function public.ig_es_admin() to authenticated;
 
 -- ---------- Calendario del equipo ----------
 -- Ver supabase/calendario.sql (migración iglesia_calendario_equipo) y supabase/functions/ig-calendario.
+-- Cambio de día u hora en portal y notificaciones: supabase/migrations/20261221_cambio_de_reparto.sql y supabase/functions/ig-avisos.
