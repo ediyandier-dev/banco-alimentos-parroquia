@@ -1,4 +1,4 @@
-# Centro Cristiano Finestrat Banco de Alimentos
+# Centro Cristiano Finestrat "Banco de Alimentos"
 
 App web para organizar el reparto de comida de cada viernes.
 
