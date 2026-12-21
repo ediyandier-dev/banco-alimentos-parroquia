@@ -24,6 +24,7 @@
   .nota-item{border-top:1px solid var(--linea);padding:9px 0;font-size:15px}
   .nota-item:first-of-type{border-top:0}
   .nota-item small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+  .acceso{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -70,8 +71,11 @@ function pedirCodigo(msg = "") {
 let aDomicilio = false;
 function pintar(d) {
   aDomicilio = !!d.a_domicilio;
+  const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
+  const cuandoEs = rep.cambiado ? "el " + fecha(rep.dia) : "este viernes";
   const estado = d.recogido
     ? `<div class="estado si">✓ ${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</div>`
+    : sinReparto || (rep.pasado && d.viene == null) ? ""
     : d.viene === true ? `<div class="estado si">✓ Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</div>`
     : d.viene === false ? `<div class="estado no">Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`
     : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
@@ -90,14 +94,15 @@ function pintar(d) {
       <div class="nota" style="font-weight:700">${esc(d.versiculo.cita)}</div>
     </div>` : ""}
     <div class="card" style="background:var(--crema);text-align:center">
-      <div class="nota">Próximo reparto</div>
-      <div class="resp" style="text-transform:capitalize">${esc(fecha(d.viernes))}</div>
+      <div class="nota">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
+      <div class="resp" style="text-transform:capitalize">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
+      ${rep.cambiado && !sinReparto ? `<div style="font-weight:800;color:#8a4d12">${rep.hora ? `⏰ A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</div>` : ""}
       <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.ENTIDAD)}</div>
     </div>
     ${estado}
     <div id="avisos"></div>
-    ${d.recogido ? "" : `
-      <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? "¿Necesitas la bolsa este viernes?" : "¿Vienes a recoger tu bolsa este viernes?"}</p>
+    ${d.recogido || sinReparto || rep.pasado ? "" : `
+      <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>
       <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
       <button class="btn sec bloque grande" data-v="0">No, esta semana no</button>`}
     <div class="card notas pila" style="margin-top:14px">

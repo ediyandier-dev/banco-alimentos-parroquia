@@ -22,8 +22,13 @@ function sumarDias(f, n) { const d = new Date(f + "T12:00:00"); d.setDate(d.getD
 function aViernes(f) { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); return iso(d); }
 function fechaLarga(f) { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }); }
 function fechaCorta(f) { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }); }
+// Día real del reparto de la semana elegida. Las respuestas se guardan siempre por su viernes (S.fecha).
+function diaReparto() { return S.cambio?.cal_dia || S.fecha; }
 function etiquetaFecha(f) {
   const v = viernesBase();
+  const c = S.cambio;
+  if (c?.cal_suspendido) return "Sin reparto esta semana";
+  if (c && diaReparto() !== f) return diaReparto() === iso(hoyMadrid()) ? "Hoy · cambio de día" : `Cambio de día (en vez del ${fechaCorta(f)})`;
   if (f === v) return iso(hoyMadrid()) === v ? "Hoy" : "Próximo viernes";
   return f < v ? "Viernes pasado" : "Viernes futuro";
 }
@@ -163,6 +168,8 @@ async function cargarAvisos() {
   if (!p.error) S.push = new Set(p.data.map((x) => x.familia_id));
   if (!e.error) S.ultimoEnvio = e.data[0] || null;
 }
+// No tiene sentido preguntar «¿vienes?» si no hay reparto o si ya se hizo otro día
+const preguntar = () => !S.cambio?.cal_suspendido && diaReparto() >= iso(hoyMadrid());
 function bloqueAvisos() {
   const n = activas().filter((f) => S.push.has(f.id)).length, tot = activas().length;
   const u = S.ultimoEnvio;
@@ -170,7 +177,7 @@ function bloqueAvisos() {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
         <div class="nota">Aviso automático de lunes a viernes a las 10:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
-      <button class="btn" id="btnAvisar" ${n ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
+      <button class="btn" id="btnAvisar" ${n && preguntar() ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
     </div>
     <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>
     <div class="nota" style="margin-top:4px">Para cambios de horario, avisos o cualquier novedad. Les llega al móvil y se queda en su portal.</div>
@@ -182,7 +189,7 @@ function enganchaAvisos() {
   const bc = $("#btnCalendario"); if (bc) bc.onclick = () => abrirCalendario();
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
-    if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que recogen y aún no han respondido?\n\nLas de domicilio no lo reciben.")) return;
+    if (!confirm(`¿Mandar ahora el aviso «¿Vienes ${S.cambio ? "el " + fechaLarga(diaReparto()) : "este viernes"}?» a las familias que recogen y aún no han respondido?\n\nLas de domicilio no lo reciben.`)) return;
     b.disabled = true; b.textContent = "Enviando…";
     const { data, error } = await sb.functions.invoke("ig-avisos", { body: {} });
     if (falla(error)) { b.disabled = false; b.textContent = "Enviar aviso ahora"; return; }
@@ -202,14 +209,18 @@ function camposCambio(a = {}) {
         </div>`;
 }
 function enganchaCambio(f, activo) {
+  // El nuevo día tiene que caer en la semana que acaba ese viernes
+  const limites = () => { f.dia.min = sumarDias(f.viernes.value, -6); f.dia.max = f.viernes.value; };
   const pinta = () => {
     const sin = f.suspendido.checked;
     $("[data-nuevo-dia]", f).classList.toggle("oculto", sin);
     f.dia.required = activo() && !sin;
+    f.dia.disabled = f.hora.disabled = !activo() || sin;
     if (!f.dia.value) f.dia.value = f.viernes.value;
+    limites();
   };
   f.suspendido.onchange = pinta;
-  f.viernes.onchange = () => { f.dia.value = f.viernes.value; };
+  f.viernes.onchange = () => { limites(); f.dia.value = f.viernes.value; };
   pinta();
   return pinta;
 }
@@ -222,17 +233,29 @@ function abrirCambioAnuncio(a) {
     <p><b>${esc(a.titulo)}</b><br><span class="nota">${esc(a.texto)}</span></p>
     <form id="fCambio" class="pila">
       ${camposCambio(a)}
-      <p class="nota" style="margin:0">Solo cambia el calendario del equipo. No se manda nada a las familias.</p>
-      <button class="btn bloque">Guardar en el calendario</button>
-      ${a.cal_viernes ? `<button type="button" class="btn peligro bloque" id="btnSinCambio">Quitar el cambio del calendario</button>` : ""}
+      <p class="nota" style="margin:0">Cambia el panel, el portal de las familias y el calendario del equipo. No se manda ninguna notificación ahora.</p>
+      <button class="btn bloque">Guardar el cambio</button>
+      ${a.cal_viernes && !a.nuevo ? `<button type="button" class="btn peligro bloque" id="btnSinCambio">Quitar el cambio</button>` : ""}
       <button type="button" class="btn sec bloque" id="btnVolverAvisos">Volver</button>
     </form>`);
   const f = $("#fCambio");
   enganchaCambio(f, () => true);
-  const guardar = async (c) => { const { error } = await sb.from("ig_anuncios").update(c).eq("id", a.id); if (!falla(error)) { toast("Calendario actualizado ✓"); abrirAnuncios(); } };
+  const guardar = async (c) => { const { error } = await sb.from("ig_anuncios").update(c).eq("id", a.id); if (!falla(error)) { toast("Cambio guardado ✓"); cerrarModal(); pintar(); } };
   f.onsubmit = (e) => { e.preventDefault(); guardar(leerCambio(f)); };
   $("#btnVolverAvisos").onclick = abrirAnuncios;
-  if (a.cal_viernes) $("#btnSinCambio").onclick = () => guardar({ cal_viernes: null, cal_suspendido: false, cal_dia: null, cal_hora: null });
+  if (a.cal_viernes && !a.nuevo) $("#btnSinCambio").onclick = () => guardar({ cal_viernes: null, cal_suspendido: false, cal_dia: null, cal_hora: null });
+}
+// Usa el aviso de esa semana si ya existe, para no volver a notificar; si no, propone escribir uno.
+async function cambiarDiaSemana() {
+  if (S.cambio) return abrirCambioAnuncio(S.cambio);
+  if (S.fecha === viernesBase()) {
+    const { data, error } = await sb.from("ig_anuncios").select("*").eq("visible", true).is("cal_viernes", null).gte("created_at", sumarDias(S.fecha, -6)).order("created_at", { ascending: false }).limit(1);
+    if (falla(error)) return;
+    if (data.length) return abrirCambioAnuncio({ ...data[0], cal_viernes: S.fecha, nuevo: true });
+  }
+  await abrirAnuncios();
+  const f = $("#fAnuncio"); f.cambia.checked = true; f.cambia.onchange();
+  f.viernes.value = S.fecha; f.viernes.onchange();
 }
 async function abrirAnuncios() {
   const conAvisos = activas().filter((f) => S.push.has(f.id)).length;
@@ -244,7 +267,7 @@ async function abrirAnuncios() {
       <label class="check" style="font-size:15px"><input type="checkbox" name="cambia"> 📅 Este aviso cambia el día o la hora del reparto</label>
       <div id="cajaCambio" class="pila oculto" style="background:var(--crema);border-radius:12px;padding:12px">
         ${camposCambio()}
-        <p class="nota" style="margin:0">Solo cambia el calendario del equipo. Escribe también el cambio en el mensaje, que es lo que leen las familias.</p>
+        <p class="nota" style="margin:0">Cambia el día en el panel, en el portal y en el calendario del equipo. Escríbelo también en el mensaje.</p>
       </div>
       <p class="nota" style="margin:0">Todas las familias lo verán en su portal durante 3 semanas, tengan o no los avisos activados.</p>
       <button class="btn bloque">Publicar aviso</button>
@@ -272,7 +295,7 @@ async function abrirAnuncios() {
         msg = `Aviso publicado y enviado a ${r.data.enviados} móvil${r.data.enviados === 1 ? "" : "es"} ✓`;
       }
     }
-    toast(msg); f.reset(); fa.cambia.onchange(); btn.disabled = false; btn.textContent = "Publicar aviso"; listarAnuncios();
+    toast(msg); f.reset(); fa.cambia.onchange(); btn.disabled = false; btn.textContent = "Publicar aviso"; listarAnuncios(); pintar();
   };
   listarAnuncios();
 }
@@ -292,7 +315,7 @@ async function listarAnuncios() {
   $$("[data-quitar-anuncio]").forEach((b) => (b.onclick = async () => {
     if (!confirm("¿Quitar este aviso del portal de las familias? Si cambiaba el día o la hora del reparto, el calendario vuelve a lo habitual.")) return;
     const { error } = await sb.from("ig_anuncios").update({ visible: false }).eq("id", +b.dataset.quitarAnuncio);
-    if (!falla(error)) { toast("Aviso quitado del portal"); listarAnuncios(); }
+    if (!falla(error)) { toast("Aviso quitado del portal"); listarAnuncios(); pintar(); }
   }));
 }
 /* ---------- Calendario del equipo (Google Calendar, iPhone) ---------- */
@@ -372,11 +395,13 @@ function bloqueNotas() {
 }
 function enganchaNotas() { $$("[data-leida]").forEach((b) => (b.onclick = () => marcarLeida(+b.dataset.leida))); }
 async function cargarAsistencias(fecha) {
-  const [r, t] = await Promise.all([
+  const [r, t, c] = await Promise.all([
     sb.from("ig_asistencias").select("*").eq("fecha", fecha),
     sb.rpc("ig_turnos", { p_fecha: fecha }),
+    sb.from("ig_anuncios").select("*").eq("cal_viernes", fecha).eq("visible", true).order("created_at", { ascending: false }).limit(1),
   ]);
   if (falla(r.error)) return;
+  S.cambio = c.data?.[0] || null;
   S.asis = Object.fromEntries(r.data.map((a) => [a.familia_id, a]));
   S.turnos = t.error ? {} : Object.fromEntries(t.data.map((x) => [x.familia_id, x.turno]));
 }
@@ -414,12 +439,14 @@ async function pintar(recargar = true) {
 function selectorViernes() {
   return `<div class="viernes-sel">
     <button class="btn-redondo" data-sem="-7" aria-label="Viernes anterior">‹</button>
-    <div class="fecha"><small>${etiquetaFecha(S.fecha)}</small>${esc(fechaLarga(S.fecha))}<input type="date" value="${S.fecha}" id="inFecha"></div>
+    <div class="fecha"><small>${etiquetaFecha(S.fecha)}</small>${esc(fechaLarga(diaReparto()))}${S.cambio?.cal_hora && !S.cambio.cal_suspendido ? ` · ${S.cambio.cal_hora.slice(0, 5)}` : ""}<input type="date" value="${S.fecha}" id="inFecha"></div>
     <button class="btn-redondo" data-sem="7" aria-label="Viernes siguiente">›</button>
-  </div>`;
+  </div>
+  ${S.fecha >= viernesBase() ? `<button class="btn sec bloque no-print" id="btnCambiarDia" style="margin-bottom:12px">📅 ${S.cambio ? "Editar el cambio de día u hora" : "Cambiar el día o la hora de esta semana"}</button>` : ""}`;
 }
 function enganchaSelector() {
   $$("[data-sem]").forEach((b) => (b.onclick = () => { S.fecha = sumarDias(S.fecha, +b.dataset.sem); pintar(); }));
+  const cd = $("#btnCambiarDia"); if (cd) cd.onclick = cambiarDiaSemana;
   $("#inFecha").onchange = (e) => { if (e.target.value) { S.fecha = aViernes(e.target.value); pintar(); } };
 }
 const activas = () => S.familias.filter((f) => f.activa);
@@ -479,7 +506,7 @@ async function pintarViernes(recargar = true) {
   }));
   $$("[data-avisar1]").forEach((b) => (b.onclick = async () => {
     const f = S.familias.find((x) => x.id === +b.dataset.avisar1);
-    if (!confirm(`¿Mandar el aviso «¿Vienes este viernes?» solo a ${f.nombre}?`)) return;
+    if (!confirm(`¿Mandar el aviso «¿Vienes ${S.cambio ? "el " + fechaLarga(diaReparto()) : "este viernes"}?» solo a ${f.nombre}?`)) return;
     b.disabled = true;
     const { data, error } = await sb.functions.invoke("ig-avisos", { body: { familia: f.id } });
     b.disabled = false;
@@ -529,7 +556,7 @@ function tarjetaViernes(f) {
         <button class="no ${e.viene === false ? "activo" : ""}" data-viene="no" data-fid="${f.id}">No</button>
       </div>
       <button class="btn-entrega ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}">${txtEntrega}</button>
-      ${S.push.has(f.id) && !e.recogido ? `<button class="icono-btn" data-avisar1="${f.id}" title="Mandar aviso solo a esta familia">🔔</button>` : ""}
+      ${S.push.has(f.id) && !e.recogido && preguntar() ? `<button class="icono-btn" data-avisar1="${f.id}" title="Mandar aviso solo a esta familia">🔔</button>` : ""}
 
     </div>
   </div>`;
