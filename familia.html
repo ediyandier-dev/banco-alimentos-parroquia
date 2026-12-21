@@ -68,8 +68,14 @@ function pedirCodigo(msg = "") {
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
-let aDomicilio = false;
+let aDomicilio = false, pintado = null;
+// La nota a medio escribir se guarda en el móvil hasta enviarla: no se pierde al actualizar ni al responder
+const borrador = {
+  leer: () => { try { return sessionStorage.getItem("ig_nota") || ""; } catch { return ""; } },
+  guardar: (t) => { try { t ? sessionStorage.setItem("ig_nota", t) : sessionStorage.removeItem("ig_nota"); } catch {} },
+};
 function pintar(d) {
+  pintado = JSON.stringify(d);
   aDomicilio = !!d.a_domicilio;
   const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
   const cuandoEs = rep.cambiado ? "el " + fecha(rep.dia) : "este viernes";
@@ -109,7 +115,7 @@ function pintar(d) {
       <b>📝 ¿Algún cambio? Escríbenos</b>
       <p class="nota" style="margin:0">Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</p>
       <div class="filtros" style="margin:0">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-      <textarea id="txtNota" rows="3" maxlength="500" placeholder="Escribe aquí tu nota…"></textarea>
+      <textarea id="txtNota" rows="3" maxlength="500" data-guardado placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
       <button class="btn bloque" id="btnNota">Enviar nota</button>
       ${d.notas && d.notas.length ? `<div><div class="nota" style="font-weight:700;margin-bottom:4px">Tus últimas notas</div>${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "✓ Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
     </div>
@@ -136,17 +142,19 @@ function pintar(d) {
     pintar(data);
   }));
   pintarAvisos();
-  caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; t.focus(); }));
+  caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; borrador.guardar(t.value); t.focus(); }));
+  document.getElementById("txtNota").oninput = (e) => borrador.guardar(e.target.value);
   document.getElementById("btnNota").onclick = async (e) => {
     const texto = document.getElementById("txtNota").value.trim();
     if (!texto) return document.getElementById("txtNota").focus();
     e.target.disabled = true; e.target.textContent = "Enviando…";
     const { data, error } = await sb.rpc("ig_portal_nota", { p_codigo: codigo, p_texto: texto });
     if (error) { alert(error.message || "No se ha podido enviar. Inténtalo otra vez."); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
+    borrador.guardar("");
     pintar(data);
     const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "Nota enviada ✓ El equipo la verá"; document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
   };
-  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
+  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
 /* ---------- App instalable + avisos de los jueves ---------- */
@@ -209,6 +217,21 @@ async function cargar() {
   pintar(data);
 }
 cargar();
+
+/* ---------- Botón «Actualizar» (actualizar.js): avisa si el equipo cambia algo con el portal abierto ---------- */
+let nuevos = null;
+window.IG_DATOS = {
+  hayCambios: async () => {
+    if (!pintado) return false; // pantalla del código
+    const antes = pintado;
+    const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
+    if (error) throw error;
+    nuevos = data;
+    return !!data && pintado === antes && JSON.stringify(data) !== pintado;
+  },
+  recargar: async () => pintar(nuevos),
+};
 </script>
+<script src="actualizar.js"></script>
 </body>
 </html>

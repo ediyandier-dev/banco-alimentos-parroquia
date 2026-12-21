@@ -152,8 +152,37 @@ async function arrancar() {
   $("#quien").textContent = yo.nombre + (yo.es_admin ? " · admin" : "");
   suscribir();
   await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
+  volverDondeEstaba();
   pintar();
 }
+
+/* ---------- Botón «Actualizar» (actualizar.js) ---------- */
+// Al cargar una versión nueva, vuelve a la misma pestaña y semana
+window.addEventListener("ig:antes-de-actualizar", () => sessionStorage.setItem("ig_volver", JSON.stringify({ tab: S.tab, fecha: S.fecha })));
+function volverDondeEstaba() {
+  const v = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); if (!v) return;
+  sessionStorage.removeItem("ig_volver");
+  Object.assign(S, v);
+  $$(".tabs button").forEach((x) => x.classList.toggle("activo", x.dataset.tab === S.tab));
+}
+// Cambios de otros voluntarios que esta pantalla aún no tiene (con el móvil dormido se pierde el tiempo real)
+window.IG_DATOS = {
+  hayCambios: async () => {
+    if (!S.yo) return false;
+    const fecha = S.fecha, conSemana = S.tab === "viernes" || S.tab === "reparto";
+    const [f, a, c] = await Promise.all([
+      sb.from("ig_familias").select("*").order("nombre"),
+      sb.from("ig_asistencias").select("familia_id,viene,recogido").eq("fecha", fecha),
+      sb.from("ig_anuncios").select("*").eq("cal_viernes", fecha).eq("visible", true).order("created_at", { ascending: false }).limit(1),
+    ]);
+    const error = f.error || a.error || c.error; if (error) throw error;
+    if (fecha !== S.fecha) return false;
+    const resumen = (l) => l.map((x) => [x.familia_id, x.viene, x.recogido].join()).sort().join("|");
+    return JSON.stringify(f.data) !== JSON.stringify(S.familias)
+      || (conSemana && (resumen(a.data) !== resumen(Object.values(S.asis)) || JSON.stringify(c.data[0] || null) !== JSON.stringify(S.cambio || null)));
+  },
+  recargar: async () => { await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]); await pintar(); },
+};
 
 /* ---------- Datos ---------- */
 async function cargarFamilias() {
