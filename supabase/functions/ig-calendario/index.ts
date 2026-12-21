@@ -32,6 +32,7 @@ function evento(r: Reparto, lugar: string | null, sello: string) {
     : r.cambiado ? "🛍️ Reparto de comida (cambio de horario)" : "🛍️ Reparto de comida";
   const desc = [...r.avisos.map((a) => `📢 ${a.titulo}\n${a.texto}`), `Panel de voluntarios: ${PANEL}`].join("\n\n");
   const f = r.suspendido ? r.viernes : r.dia;
+  // El UID no se cambia aunque cambie el nombre de la app: los calendarios duplicarían los repartos
   const l = ["BEGIN:VEVENT", `UID:reparto-${r.viernes}@banco-alimentos-talmid`, `DTSTAMP:${sello}`];
   if (conHora) {
     const hm = (h: string) => h.replace(":", "") + "00";
@@ -61,8 +62,8 @@ Deno.serve(async (req) => {
   if (!d) return new Response("Enlace no válido", { status: 404 });
   const sello = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lineas = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Banco de alimentos Talmid//Calendario del equipo//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-    "X-WR-CALNAME:Reparto de comida · Talmíd", "X-WR-TIMEZONE:Europe/Madrid", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Centro Cristiano Finestrat Banco de Alimentos//Calendario del equipo//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:Centro Cristiano Finestrat Banco de Alimentos", "X-WR-TIMEZONE:Europe/Madrid", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
     "BEGIN:VTIMEZONE", "TZID:Europe/Madrid",
     "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
     "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",

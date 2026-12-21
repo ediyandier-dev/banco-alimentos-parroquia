@@ -2,7 +2,8 @@
 window.IG_CONFIG = {
   SUPABASE_URL: "https://irevyjzwijrvpwecdtsn.supabase.co",
   SUPABASE_KEY: "sb_publishable_vRDS7VFn_SgGcrERgLNYvQ_nz9pbkPD",
-  NOMBRE: "Banco de alimentos · Talmíd",
+  NOMBRE: "Centro Cristiano Finestrat Banco de Alimentos", // nombre visible en todas partes
+  // Responsable de los datos en el texto de privacidad: es el nombre legal, no tiene por qué coincidir con NOMBRE
   ENTIDAD: "Asociación Centro Cristiano Talmíd",
   CONTACTO_NOMBRE: "Fernando",
   CONTACTO_TEL: "+34 649 354 108",

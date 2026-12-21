@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi bolsa">
 <link rel="manifest" id="manif" href="data:application/json,{}">
-<title>Reparto de comida · Mi familia</title>
+<title>Centro Cristiano Finestrat Banco de Alimentos · Mi bolsa</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="styles.css">
@@ -31,6 +31,7 @@
 <section class="acceso">
   <div class="card pila" id="caja">
     <img src="icon.svg" class="logo" alt="">
+    <p class="marca">Centro Cristiano Finestrat Banco de Alimentos</p>
     <h1>Reparto de comida</h1>
     <p class="sub">Cargando…</p>
   </div>
@@ -57,6 +58,7 @@ let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getI
 function pedirCodigo(msg = "") {
   caja.innerHTML = `
     <img src="icon.svg" class="logo" alt="">
+    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
     <h1>Reparto de comida</h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
@@ -87,6 +89,7 @@ function pintar(d) {
     : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
   caja.innerHTML = `
     <img src="icon.svg" class="logo" alt="">
+    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
     <p class="sub" style="margin:0">Hola,</p>
     <h1 style="margin-bottom:8px">${esc(d.nombre)}</h1>
     ${(d.anuncios || []).map((a) => `<div class="card" style="background:#fff4e5;border-color:#f0c58a;text-align:left">
@@ -103,7 +106,7 @@ function pintar(d) {
       <div class="nota">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
       <div class="resp" style="text-transform:capitalize">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
       ${rep.cambiado && !sinReparto ? `<div style="font-weight:800;color:#8a4d12">${rep.hora ? `⏰ A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</div>` : ""}
-      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.ENTIDAD)}</div>
+      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</div>
     </div>
     ${estado}
     <div id="avisos"></div>
@@ -166,7 +169,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · Reparto de comida", short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f6efe2", theme_color: "#2f6b4f", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f6efe2", theme_color: "#2f6b4f", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
