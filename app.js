@@ -354,7 +354,8 @@ async function cargarNotas() {
 }
 const notasDe = (fid) => S.notas.filter((n) => n.familia_id === fid);
 const nomFam = (fid) => S.familias.find((f) => f.id === fid)?.nombre || "Familia";
-const cuando = (t) => new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const cuando = (t) => new Date(t).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const cuandoDia = (t) => new Date(t).toLocaleString("es-ES", { timeZone: "Europe/Madrid", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 async function marcarLeida(id) {
   const { error } = await sb.from("ig_notas").update({ leida: true, leida_por: S.yo.nombre }).eq("id", id);
   if (falla(error)) return;
@@ -383,6 +384,8 @@ const turno = (f) => (S.turnos || {})[f.id] || 999;
 async function guardarAsis(fid, cambios) {
   const prev = S.asis[fid] || { familia_id: fid, fecha: S.fecha, viene: null, recogido: false };
   S.asis[fid] = { ...prev, ...cambios };
+  // Hora provisional en pantalla; la definitiva la pone la base de datos.
+  if (S.asis[fid].viene !== prev.viene) Object.assign(S.asis[fid], { respondido_at: new Date().toISOString(), respondido_por: S.yo.nombre, confirmado_por_familia: false });
   pintarViernes(false);
   const { error } = await sb.from("ig_asistencias").upsert({ familia_id: fid, fecha: S.fecha, viene: S.asis[fid].viene, recogido: S.asis[fid].recogido, recogido_at: S.asis[fid].recogido ? new Date().toISOString() : null, marcado_por: S.yo.nombre }, { onConflict: "familia_id,fecha" });
   if (falla(error)) { S.asis[fid] = prev; pintarViernes(false); }
@@ -490,6 +493,13 @@ async function pintarViernes(recargar = true) {
     if (r) toast("Bolsa entregada ✓");
   }));
 }
+function lineaRespuesta(f) {
+  const a = S.asis[f.id];
+  if (!a || a.viene == null) return "";
+  const que = a.viene ? "viene" : "no viene";
+  const quien = a.confirmado_por_familia ? `La familia confirmó que ${que}` : `${esc(a.respondido_por || "Un voluntario")} marcó que ${que}`;
+  return `<div class="nota" style="margin-top:6px">🕒 ${quien} · ${a.respondido_at ? `<b>${cuandoDia(a.respondido_at)}</b>` : "hora no guardada"}</div>`;
+}
 function tarjetaViernes(f) {
   const e = estado(f);
   const cls = e.recogido ? "hecha" : e.viene === false ? "no-viene" : "";
@@ -509,6 +519,7 @@ function tarjetaViernes(f) {
           ${notasDe(f.id).length ? `<span class="tag ninos">📝 Nota nueva</span>` : ""}
           ${S.push.has(f.id) ? `<span class="tag casa" title="Recibe avisos en el móvil">🔔</span>` : ""}
         </div>
+        ${lineaRespuesta(f)}
         ${f.a_domicilio && f.direccion ? `<div class="nota" style="margin-top:6px">📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
       </div>
     </div>
