@@ -39,6 +39,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="fiesta.js"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
 const caja = document.getElementById("caja");
@@ -87,6 +88,7 @@ function pintar(d) {
     : d.viene === true ? `<div class="estado si">✓ Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</div>`
     : d.viene === false ? `<div class="estado no">Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`
     : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
+  const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
   caja.innerHTML = `
     <img src="icon.svg" class="logo" alt="">
     <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
@@ -97,9 +99,10 @@ function pintar(d) {
       <p style="margin:6px 0 2px;font-weight:800;font-size:18px">${esc(a.titulo)}</p>
       <p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45">${esc(a.texto)}</p>
     </div>`).join("")}
-    ${d.cumples?.length ? `<div class="card" style="background:#fdeef3;border-color:#efc4d3;text-align:left">
+    ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>🎉 ¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
+    ${proximos.length ? `<div class="card" style="background:#fdeef3;border-color:#efc4d3;text-align:left">
       <div class="nota" style="font-weight:700;color:#8a2f50">🎂 PRÓXIMOS CUMPLEAÑOS</div>
-      ${d.cumples.map((c) => `<div style="margin-top:6px;font-size:16px;overflow-wrap:anywhere">${c.hoy ? `🎉 <b>¡Hoy es el cumple de ${esc(c.nombre)}! Felicidades</b>` : `<b>${esc(c.nombre)}</b> · ${esc(fecha(c.fecha))}`}</div>`).join("")}
+      ${proximos.map((c) => `<div style="margin-top:6px;font-size:16px;overflow-wrap:anywhere"><b>${esc(c.nombre)}</b> · ${esc(fecha(c.fecha))}</div>`).join("")}
     </div>` : ""}
     ${d.versiculo ? `<div class="card" style="background:#fffaf0;border-color:#ecd9b4;text-align:center">
       <div class="nota" style="font-weight:700;letter-spacing:.04em">📖 PALABRA DE DIOS DE HOY</div>
@@ -148,6 +151,8 @@ function pintar(d) {
     if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
     pintar(data);
   }));
+  // La fiesta salta sola una vez al día en cada móvil, aunque se abra o se repinte más veces
+  if (hoyCumplen.length) window.IG_FIESTA?.enganchar(caja, { clave: hoyCumplen[0].fecha + "|" + hoyCumplen.map((c) => c.nombre).join("|") });
   pintarAvisos();
   caja.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => { const t = document.getElementById("txtNota"); t.value = b.dataset.sug + ": "; borrador.guardar(t.value); t.focus(); }));
   document.getElementById("txtNota").oninput = (e) => borrador.guardar(e.target.value);

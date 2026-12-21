@@ -368,7 +368,8 @@ async function abrirCumples(c = {}) {
     </form>
     ${c.id ? "" : `<h3 style="margin:18px 0 6px">Cumpleaños guardados</h3>
     <div id="listaCumples"><p class="nota">Cargando…</p></div>
-    <button class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`}`);
+    <button class="btn sec bloque" id="btnVerFiesta" style="margin-top:12px">🎉 Ver cómo queda el día del cumple</button>
+    <button class="btn sec bloque" data-cerrar style="margin-top:10px">Cerrar</button>`}`);
   const f = $("#fCumple");
   f.mes.onchange = () => { const d = +f.dia.value; f.dia.innerHTML = dias(+f.mes.value, d); };
   f.onsubmit = async (e) => {
@@ -383,6 +384,18 @@ async function abrirCumples(c = {}) {
     toast(c.id ? "Cambios guardados ✓" : "Cumpleaños añadido ✓"); abrirCumples();
   };
   if (c.id) $("#btnCumpleVolver").onclick = () => abrirCumples(); else listarCumples();
+  if (!c.id) $("#btnVerFiesta").onclick = () => verFiesta(f.nombre.value.trim() || "Lucía");
+}
+// Vista previa: lo mismo que verán las familias, sin esperar al día ni guardar nada
+function verFiesta(nombre) {
+  abrirModal(`<h2>Así se verá en «Mi bolsa»</h2>
+    ${IG_FIESTA.tarjeta([nombre])}
+    <p class="nota">Sale el mismo día del cumpleaños. El confeti salta solo una vez en cada móvil. Después, cada vez que toquen la tarta. Esto es una prueba: las familias no ven nada.</p>
+    <button class="btn bloque" id="btnOtraVez">🎉 Verlo otra vez</button>
+    <button class="btn sec bloque" id="btnFiestaVolver" style="margin-top:10px">Volver</button>`);
+  IG_FIESTA.enganchar($("#modalHoja"));
+  $("#btnOtraVez").onclick = () => verFiesta(nombre);
+  $("#btnFiestaVolver").onclick = () => abrirCumples();
 }
 async function listarCumples() {
   const { data, error } = await sb.from("ig_cumpleanos").select("*, ig_proximo_cumple").order("ig_proximo_cumple").order("nombre");
