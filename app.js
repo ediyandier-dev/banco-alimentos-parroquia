@@ -154,6 +154,7 @@ async function arrancar() {
   await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
   volverDondeEstaba();
   pintar();
+  felicitar();
 }
 
 /* ---------- Botón «Actualizar» (actualizar.js) ---------- */
@@ -390,13 +391,34 @@ async function abrirCumples(c = {}) {
 function verFiesta(nombre) {
   abrirModal(`<h2>Así se verá en «Mi bolsa»</h2>
     ${IG_FIESTA.tarjeta([nombre])}
-    <p class="nota">Sale el mismo día del cumpleaños. El confeti salta cada vez que abran la app ese día y cuando toquen la tarta. Esto es una prueba: las familias no ven nada.</p>
+    <p class="nota">Sale el mismo día del cumpleaños. El confeti salta cada vez que abran la app ese día y cuando toquen la tarta. A los voluntarios les salta aquí una vez al día. Esto es una prueba: las familias no ven nada.</p>
     <button class="btn bloque" id="btnOtraVez">🎉 Verlo otra vez</button>
     <button class="btn sec bloque" id="btnFiestaVolver" style="margin-top:10px">Volver</button>`);
   IG_FIESTA.enganchar($("#modalHoja"));
   $("#btnOtraVez").onclick = () => verFiesta(nombre);
   $("#btnFiestaVolver").onclick = () => abrirCumples();
 }
+// En el panel la fiesta salta una vez al día por voluntario, ya dentro (no en la pantalla de entrada).
+// Va encima del contenido y no en una ventana, para no parar el trabajo.
+let felicitado = null; // por si el navegador no deja guardar
+async function felicitar() {
+  if (!S.yo || document.hidden) return;
+  const hoy = iso(hoyMadrid()), clave = "ig_fiesta_panel_" + S.yo.user_id, caja = $("#fiestaPanel");
+  if (caja.dataset.dia !== hoy) caja.innerHTML = ""; // panel abierto desde ayer
+  const yaVista = () => { try { return felicitado === hoy || localStorage.getItem(clave) === hoy; } catch { return false; } };
+  if (yaVista()) return;
+  const { data, error } = await sb.from("ig_cumpleanos").select("*, ig_proximo_cumple").order("nombre");
+  if (error) return console.warn("No se han podido mirar los cumpleaños", error);
+  const nombres = data.filter((c) => c.ig_proximo_cumple === hoy).map((c) => c.nombre);
+  if (!nombres.length || yaVista() || document.hidden) return;
+  felicitado = hoy; try { localStorage.setItem(clave, hoy); } catch {}
+  caja.dataset.dia = hoy;
+  caja.innerHTML = `${IG_FIESTA.tarjeta(nombres)}<div style="text-align:right"><button class="enlace" id="btnCerrarFiesta">Cerrar felicitación</button></div>`;
+  $("#btnCerrarFiesta").onclick = () => (caja.innerHTML = "");
+  window.scrollTo(0, 0);
+  IG_FIESTA.enganchar(caja);
+}
+document.addEventListener("visibilitychange", felicitar);
 async function listarCumples() {
   const { data, error } = await sb.from("ig_cumpleanos").select("*, ig_proximo_cumple").order("ig_proximo_cumple").order("nombre");
   const caja = $("#listaCumples"); if (!caja) return;

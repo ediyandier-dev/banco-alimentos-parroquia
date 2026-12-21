@@ -20,6 +20,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .top button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:7px 11px;cursor:pointer}
 
 main{max-width:880px;margin:0 auto;padding:14px 14px 110px}
+#fiestaPanel:not(:empty){max-width:880px;margin:0 auto;padding:14px 14px 0}
 
 /* Navegación inferior */
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--papel);border-top:1px solid var(--linea);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
