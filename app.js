@@ -158,7 +158,7 @@ async function cargarFamilias() {
 async function cargarAvisos() {
   const [p, e] = await Promise.all([
     sb.from("ig_push").select("familia_id"),
-    sb.from("ig_envios").select("*").order("created_at", { ascending: false }).limit(1),
+    sb.from("ig_envios").select("*").neq("modo", "anuncio").order("created_at", { ascending: false }).limit(1),
   ]);
   if (!p.error) S.push = new Set(p.data.map((x) => x.familia_id));
   if (!e.error) S.ultimoEnvio = e.data[0] || null;
@@ -169,11 +169,15 @@ function bloqueAvisos() {
   return `<div class="card" style="margin-bottom:12px;background:var(--azul-claro);border-color:#c5dcea">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><b>🔔 ${n} de ${tot} familias reciben avisos</b>
-        <div class="nota">Aviso automático cada jueves a las 12:00 a quien no haya respondido.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
+        <div class="nota">Aviso automático de lunes a viernes a las 10:00 a quien no haya respondido.${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}</div></div>
       <button class="btn" id="btnAvisar" ${n ? "" : "disabled style='opacity:.5'"}>Enviar aviso ahora</button>
-    </div></div>`;
+    </div>
+    <button class="btn bloque" id="btnAnuncio" style="margin-top:10px;background:var(--naranja,#d9822b)">📢 Escribir un aviso a las familias</button>
+    <div class="nota" style="margin-top:4px">Para cambios de horario, avisos o cualquier novedad. Les llega al móvil y se queda en su portal.</div>
+    </div>`;
 }
 function enganchaAvisos() {
+  const ba = $("#btnAnuncio"); if (ba) ba.onclick = abrirAnuncios;
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
     if (!confirm("¿Mandar ahora el aviso «¿Vienes este viernes?» a las familias que aún no han respondido?")) return;
@@ -183,6 +187,57 @@ function enganchaAvisos() {
     toast(data.destinatarios ? `Aviso enviado a ${data.enviados} móvil${data.enviados === 1 ? "" : "es"}` : "Todas las familias con avisos ya han respondido");
     await cargarAvisos(); pintar(false);
   };
+}
+/* ---------- Avisos libres a las familias (cambios de horario, novedades…) ---------- */
+async function abrirAnuncios() {
+  const conAvisos = activas().filter((f) => S.push.has(f.id)).length;
+  abrirModal(`<h2>📢 Aviso a las familias</h2>
+    <form id="fAnuncio" class="pila">
+      <label class="campo">Título<input name="titulo" maxlength="80" required placeholder="Ej: Cambio de horario este viernes"></label>
+      <label class="campo">Mensaje<textarea name="texto" rows="4" maxlength="600" required placeholder="Ej: Este viernes el reparto será de 17:00 a 19:00."></textarea></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" name="push" checked style="width:20px;height:20px"> Mandar también notificación al móvil (${conAvisos} familia${conAvisos === 1 ? "" : "s"} con avisos)</label>
+      <p class="nota" style="margin:0">Todas las familias lo verán en su portal durante 3 semanas, tengan o no los avisos activados.</p>
+      <button class="btn bloque">Publicar aviso</button>
+    </form>
+    <h3 style="margin:18px 0 6px">Avisos publicados</h3>
+    <div id="listaAnuncios" class="pila"><p class="nota">Cargando…</p></div>
+    <button class="btn sec bloque" data-cerrar style="margin-top:12px">Cerrar</button>`);
+  $("#fAnuncio").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, titulo = f.titulo.value.trim(), texto = f.texto.value.trim();
+    if (!titulo || !texto) return;
+    if (f.push.checked && !confirm(`¿Publicar el aviso y mandarlo al móvil de las familias?\n\n${titulo}\n${texto}`)) return;
+    const btn = f.querySelector("button"); btn.disabled = true; btn.textContent = "Publicando…";
+    const { data, error } = await sb.from("ig_anuncios").insert({ titulo, texto, por: S.yo.nombre }).select().single();
+    if (falla(error)) { btn.disabled = false; btn.textContent = "Publicar aviso"; return; }
+    let msg = "Aviso publicado en el portal ✓";
+    if (f.push.checked) {
+      const r = await sb.functions.invoke("ig-avisos", { body: { anuncio: data.id } });
+      if (!falla(r.error)) {
+        await sb.from("ig_anuncios").update({ enviados: r.data.enviados || 0 }).eq("id", data.id);
+        msg = `Aviso publicado y enviado a ${r.data.enviados} móvil${r.data.enviados === 1 ? "" : "es"} ✓`;
+      }
+    }
+    toast(msg); f.reset(); btn.disabled = false; btn.textContent = "Publicar aviso"; listarAnuncios();
+  };
+  listarAnuncios();
+}
+async function listarAnuncios() {
+  const caja = $("#listaAnuncios"); if (!caja) return;
+  const { data, error } = await sb.from("ig_anuncios").select("*").order("created_at", { ascending: false }).limit(15);
+  if (falla(error)) return;
+  if (!data.length) { caja.innerHTML = `<p class="nota">Todavía no habéis publicado ningún aviso.</p>`; return; }
+  const viejo = (t) => Date.now() - new Date(t).getTime() > 21 * 864e5;
+  caja.innerHTML = data.map((a) => `<div class="card" style="padding:10px 12px;${a.visible && !viejo(a.created_at) ? "" : "opacity:.55"}">
+      <b>${esc(a.titulo)}</b><div style="white-space:pre-wrap;margin:4px 0">${esc(a.texto)}</div>
+      <div class="nota">${cuando(a.created_at)} · ${esc(a.por || "")} · ${a.enviados ? `📱 ${a.enviados}` : "sin notificación"} · ${!a.visible ? "quitado del portal" : viejo(a.created_at) ? "ya no sale en el portal" : "visible en el portal"}</div>
+      ${a.visible && !viejo(a.created_at) ? `<button class="enlace" data-quitar-anuncio="${a.id}" style="padding:0">Quitar del portal</button>` : ""}
+    </div>`).join("");
+  $$("[data-quitar-anuncio]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("¿Quitar este aviso del portal de las familias?")) return;
+    const { error } = await sb.from("ig_anuncios").update({ visible: false }).eq("id", +b.dataset.quitarAnuncio);
+    if (!falla(error)) { toast("Aviso quitado del portal"); listarAnuncios(); }
+  }));
 }
 async function cargarNotas() {
   const { data, error } = await sb.from("ig_notas").select("*").eq("leida", false).order("created_at", { ascending: false });
