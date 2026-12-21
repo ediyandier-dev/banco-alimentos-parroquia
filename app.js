@@ -390,7 +390,7 @@ async function abrirCumples(c = {}) {
 function verFiesta(nombre) {
   abrirModal(`<h2>Así se verá en «Mi bolsa»</h2>
     ${IG_FIESTA.tarjeta([nombre])}
-    <p class="nota">Sale el mismo día del cumpleaños. El confeti salta solo una vez en cada móvil. Después, cada vez que toquen la tarta. Esto es una prueba: las familias no ven nada.</p>
+    <p class="nota">Sale el mismo día del cumpleaños. El confeti salta cada vez que abran la app ese día y cuando toquen la tarta. Esto es una prueba: las familias no ven nada.</p>
     <button class="btn bloque" id="btnOtraVez">🎉 Verlo otra vez</button>
     <button class="btn sec bloque" id="btnFiestaVolver" style="margin-top:10px">Volver</button>`);
   IG_FIESTA.enganchar($("#modalHoja"));
