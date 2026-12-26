@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f1f5f2">
+<meta name="theme-color" content="#0d3f2e">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,57 +13,89 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 <style>
-  /* Con la familia dentro, la tarjeta de entrada pasa a ser una columna */
-  .acceso:has(.portal){display:block;background:none;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
-  .acceso .portal{max-width:520px;margin:0 auto;padding:0;background:none;box-shadow:none;border-radius:0}
-  .portal .card{max-width:none;padding:18px;border-radius:var(--radio)}
-  .portal .card.fiesta.fiesta{padding:0 14px 14px}
-  .portal>*+*{margin-top:14px}
-  .saludo{padding:12px 4px 2px}
-  .saludo span{color:var(--gris);font-size:18px}
-  .acceso .saludo h1{text-align:left;font-size:31px;margin:0;overflow-wrap:anywhere}
-  .grande{font-size:19px;min-height:58px}
-  .cita{padding:20px 18px 18px;margin-bottom:0}
-  .cita .pre{color:var(--verde-hoja);font-weight:650}
-  .resp{font-size:31px;font-weight:800;line-height:1.12;letter-spacing:-.025em;margin:3px 0 10px;text-wrap:balance}
+  /* Con la familia dentro: portada de color, panel blanco y menú propio */
+  .acceso:has(.portal){display:block;background:var(--papel)}
+  .portal>[hidden]{display:none}
+  .portal .marca{color:#fff}
+  .portal .portada{padding:max(14px,env(safe-area-inset-top)) 20px 56px;position:relative;overflow:hidden}
+  .hola{font-size:18px;color:#cfe2d8;margin-top:22px}
+  .hola b{display:block;color:#fff;font-size:33px;font-weight:800;letter-spacing:-.03em;line-height:1.08;overflow-wrap:anywhere}
+  .portal .portada .hola b{max-width:100%}
+  .escena{display:flex;align-items:flex-end;gap:14px;margin:14px 0 18px}
+  .escena .ilu{flex:none;width:44%;max-width:210px;margin-left:-8px}
+  .escena>div{min-width:0;padding-bottom:12px}
+  .cuenta{display:inline-block;background:rgba(255,255,255,.13);border-radius:99px;padding:5px 13px;font-size:15px;font-weight:650;color:#fff}
+  .cuenta.hoy{background:var(--mango);color:var(--mango-tinta)}
+  .resp{font-size:29px;font-weight:800;line-height:1.06;letter-spacing:-.03em;margin:10px 0 8px;text-wrap:balance}
   .resp::first-letter{text-transform:uppercase}
-  .cita .linea{display:flex;gap:9px;color:#d5e5dc;font-size:16px}
-  .cita .linea .ico{margin-top:1px}
-  .cita .cambio{color:#ffcf94;font-weight:700;margin-bottom:6px}
-  .estado{display:flex;align-items:center;gap:11px;border-radius:16px;padding:14px;margin-top:18px;font-weight:700;line-height:1.3;background:rgba(255,255,255,.1)}
-  .estado.si{background:var(--verde-hoja);color:var(--verde-hondo)}
-  .estado.pend{background:#ffdfb3;color:#5e3106}
-  .estado.no{background:#ffd9d3;color:#7c2118}
-  .estado .ico{width:26px;height:26px;stroke-width:2.4}
-  .recien .estado .ico{animation:bote .5s var(--curva)}
-  @keyframes bote{0%{transform:scale(0) rotate(-25deg)}60%{transform:scale(1.25)}}
-  .pregunta-viene{font-weight:700;font-size:19px;margin:18px 0 10px}
-  .opcion{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:58px;border:0;border-radius:16px;padding:12px;font-size:19px;font-weight:750;cursor:pointer;color:#fff;background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.42);transition:transform .15s var(--curva),background .15s}
-  .opcion+.opcion{margin-top:10px}
-  .opcion:active{transform:scale(.98)}
-  .opcion.llena{background:#fff;color:var(--verde-hondo);box-shadow:none}
+  .linea{display:flex;gap:7px;color:#cfe2d8;font-size:15px;line-height:1.3;margin-top:5px}
+  .linea.cambio{color:#ffd08a;font-weight:700}
+  .estado{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:750;line-height:1.25;margin-bottom:14px}
+  .estado>.ico{width:40px;height:40px;padding:8px;border-radius:50%;stroke-width:3;background:var(--verde-hoja);color:var(--verde-hondo)}
+  .estado.no>.ico{background:#f6b1a6;color:#6d1c13}
+  .recien .estado>.ico{animation:bote .5s var(--curva)}
+  .pregunta-viene{font-weight:750;font-size:21px;line-height:1.25;margin-bottom:14px;text-wrap:balance}
+  .opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opcion{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:64px;border:0;border-radius:22px;padding:10px;font-size:19px;line-height:1.15;font-weight:750;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);transition:transform .25s var(--rebote)}
+  .opcion:active{transform:scale(.94)}
+  .opcion.llena{background:var(--mango);color:var(--mango-tinta)}
+  .opcion.puesta{box-shadow:inset 0 0 0 2.5px var(--verde-hoja)}
   .opcion:disabled{opacity:.6}
-  .versiculo{padding:6px 14px;text-align:center}
-  .versiculo .ico{color:var(--verde-2);width:26px;height:26px}
-  .versiculo p{font-size:20px;line-height:1.45;margin:6px 0;text-wrap:balance}
-  .notas textarea{width:100%;border:1px solid var(--borde);border-radius:14px;padding:13px 14px;font-size:17px;resize:vertical;background:#fff;display:block}
-  .nota-item small{display:block;color:var(--gris);font-size:15px;margin-top:2px}
+  .portal .panel{padding-top:26px}
+  .portal .panel>*+*{margin-top:22px}
+  .portal .card{max-width:none;padding:18px;border-radius:24px;background:var(--crema)}
+  .acceso .portal .card>*{max-width:none;margin-inline:0}
+  .portal .card.fiesta.fiesta{padding:0 14px 14px}
+  .aviso-eq{background:var(--mango);color:var(--mango-tinta);border-radius:24px;padding:18px}
+  .aviso-eq small{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:650}
+  .aviso-eq b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:8px 0 5px}
+  .aviso-eq+.aviso-eq{margin-top:12px}
+  .versiculo{padding:10px 4px}
+  .versiculo p{font-size:27px;font-weight:650;line-height:1.25;letter-spacing:-.02em;text-wrap:balance;margin:8px 0;color:var(--verde-hondo)}
+  .versiculo.largo p{font-size:21px}
+  .tit{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+  .cumple{display:flex;align-items:center;gap:13px;padding:10px 0;border-bottom:1px solid var(--linea)}
+  .cumple time{flex:none;width:50px;height:54px;border-radius:16px;background:var(--rosa-claro);color:var(--rosa);display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.05}
+  .cumple time b{display:block;font-size:21px}
+  .cumple>div{min-width:0;overflow-wrap:anywhere}
+  .tope{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:22px}
+  .tope+p{color:#cfe2d8;margin-top:8px}
+  /* Notas como una conversación con el equipo */
+  .globo{max-width:86%;width:fit-content;border-radius:22px;padding:12px 16px;background:var(--crema);border-bottom-left-radius:6px;overflow-wrap:anywhere}
+  .globo.mio{margin-left:auto;background:var(--verde-claro);border-radius:22px 22px 6px 22px}
+  .portal .charla>*+*{margin-top:10px}
+  .globo small{display:flex;align-items:center;gap:5px;color:#48594f;font-size:14px;margin-top:4px}
+  .globo small .ico{width:16px;height:16px;color:var(--verde)}
+  .redactar textarea{width:100%;border:1px solid var(--borde);border-radius:20px;padding:14px 16px;font-size:17px;resize:vertical;background:#fff;display:block}
+  .redactar textarea:focus{outline:3px solid rgba(47,138,98,.28);border-color:var(--verde)}
+  .redactar .btn{margin-top:10px;min-height:56px;border-radius:20px}
   .pasos{margin:0;padding-left:22px;line-height:1.6}
-  .fecha-cumple{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
-  .fecha-cumple span{color:var(--gris);text-align:right}
   details summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:750;font-size:18px;list-style:none;border-radius:12px}
   details summary::-webkit-details-marker{display:none}
-  details summary>.ico:last-child{margin-left:auto;transition:transform .2s;transform:rotate(90deg)}
-  details[open] summary>.ico:last-child{transform:rotate(-90deg)}
+  details summary>.ico:last-child{margin-left:auto;transition:transform .2s}
+  details[open] summary>.ico:last-child{transform:rotate(180deg)}
   details .pila{margin-top:16px;font-size:16px}
+  .grande{font-size:20px;min-height:60px}
+  .portal .tabs{--n:3;max-width:400px}
+  @media(min-width:900px){
+    .acceso:has(.portal){background:var(--verde-hondo)}
+    .portal{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1.1fr);min-height:100dvh}
+    .portal>section{display:contents}
+    .portal .portada{padding:36px clamp(28px,4vw,64px);height:100dvh;position:sticky;top:0;display:flex;flex-direction:column}
+    .portal .escena{margin:auto 0 24px}
+    .escena .ilu{max-width:300px}
+    .resp{font-size:40px}
+    .portal .panel{border-radius:40px 0 0 40px;margin:0;padding:48px clamp(28px,5vw,80px) 130px;grid-column:2}
+    .portal .tabs{left:auto;right:calc(26vw - 200px);width:400px}
+  }
 </style>
 </head>
 <body>
 <section class="acceso">
+  <div class="acc-arte" id="arte" data-bolsa></div>
   <div class="card pila" id="caja">
-    <img src="icon.svg" class="logo" alt="">
     <h1>Centro Cristiano Finestrat "Banco de Alimentos"</h1>
     <p class="sub">Cargando…</p>
   </div>
@@ -71,7 +103,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="iconos.js?v=17"></script>
+<script src="iconos.js?v=18"></script>
+<script src="bolsa.js?v=18"></script>
 <script src="fiesta.js"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
@@ -94,9 +127,8 @@ function toast(t, bien = true) {
 let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
 
 function pedirCodigo(msg = "") {
-  caja.className = "card pila";
+  caja.className = "card pila"; document.getElementById("arte").hidden = false;
   caja.innerHTML = `
-    <img src="icon.svg" class="logo" alt="">
     <h1>${esc(IG_CONFIG.NOMBRE)}</h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
@@ -108,7 +140,7 @@ function pedirCodigo(msg = "") {
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
-let aDomicilio = false, pintado = null;
+let aDomicilio = false, pintado = null, vista = "inicio", bolsaLlena = false;
 // La nota a medio escribir se guarda en el móvil hasta enviarla: no se pierde al actualizar ni al responder
 const borrador = {
   leer: () => { try { return sessionStorage.getItem("ig_nota") || ""; } catch { return ""; } },
@@ -124,49 +156,66 @@ function pintar(d) {
     : sinReparto || (rep.pasado && d.viene == null) ? ""
     : d.viene === true ? `<div class="estado si">${ic("check")}<span>Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</span></div>`
     : d.viene === false ? `<div class="estado no">${ic("x")}<span>Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</span></div>`
-    : `<div class="estado pend">${ic("clock")}<span>Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</span></div>`;
+    : ``;
   const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
-  const opcion = (v, texto) => `<button class="opcion ${d.viene === v || (v && d.viene == null) ? "llena" : ""}" data-v="${+v}" aria-pressed="${d.viene === v}">${d.viene === v ? ic("check") : ""}${texto}</button>`;
+  const opcion = (v, texto) => `<button class="opcion ${d.viene == null && v ? "llena" : ""} ${d.viene === v ? "puesta" : ""}" data-v="${+v}" aria-pressed="${d.viene === v}">${d.viene === v ? ic("check") : ""}${texto}</button>`;
+  const dias = Math.round((new Date(rep.dia + "T12:00:00") - new Date(diaMadrid() + "T12:00:00")) / 864e5);
+  const falta = rep.pasado || sinReparto || dias < 0 ? "" : dias === 0 ? "Es hoy" : dias === 1 ? "Es mañana" : `Faltan ${dias} días`;
+  const llena = !!(d.recogido || d.viene), antes = bolsaLlena; bolsaLlena = llena;
+  const marca = `<div class="marca"><img src="icon.svg" alt=""><b>${esc(IG_CONFIG.NOMBRE)}</b></div>`;
+  const notas = [...(d.notas || [])].reverse();
+  document.getElementById("arte").hidden = true;
   caja.className = "portal";
   caja.innerHTML = `
-    <div class="marca"><img src="icon.svg" alt=""><b>${esc(IG_CONFIG.NOMBRE)}</b></div>
-    <div class="saludo"><span>Hola,</span><h1>${esc(d.nombre)}</h1></div>
-    ${(d.anuncios || []).map((a) => `<div class="card pila">
-      ${cab("megaphone", esc(a.titulo), `Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`, "naranja")}
-      <p style="white-space:pre-wrap">${esc(a.texto)}</p>
-    </div>`).join("")}
-    ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
-    <section class="portada cita">
-      <div class="pre">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
-      <div class="resp">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
-      ${rep.cambiado && !sinReparto ? `<div class="linea cambio">${ic("clock")}<span>${rep.hora ? `A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</span></div>` : ""}
-      <div class="linea">${ic(d.a_domicilio ? "house" : "map-pin")}<span>${d.a_domicilio ? "Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</span></div>
-      ${estado}
-      ${d.recogido || sinReparto || rep.pasado ? "" : `
-      <p class="pregunta-viene">${d.viene != null ? "¿Cambias de idea? Tócalo aquí" : d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>
-      ${opcion(true, `Sí, ${d.a_domicilio ? "la necesito" : "voy"}`)}
-      ${opcion(false, "No, esta semana no")}`}
+    <section data-vista="inicio">
+      <div class="portada">${marca}
+        <p class="hola">Hola, <b>${esc(d.nombre)}</b></p>
+        <div class="escena">${IG_BOLSA(antes)}<div>
+          ${falta ? `<span class="cuenta ${dias === 0 ? "hoy" : ""}">${falta}</span>` : rep.pasado ? `<span class="cuenta">El reparto de esta semana fue el</span>` : ""}
+          <div class="resp">${esc(sinReparto ? "Esta semana no hay reparto" : fecha(rep.dia))}</div>
+          ${rep.cambiado && !sinReparto ? `<div class="linea cambio">${ic("clock")}<span>${rep.hora ? `A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</span></div>` : ""}
+          <div class="linea">${ic(d.a_domicilio ? "house" : "map-pin")}<span>${d.a_domicilio ? "Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</span></div>
+        </div></div>
+        ${estado}
+        ${d.recogido || sinReparto || rep.pasado ? "" : `
+        ${d.viene == null ? `<p class="pregunta-viene">${d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>` : ""}
+        <div class="opciones">${opcion(true, `Sí, ${d.a_domicilio ? "la necesito" : "voy"}`)}${opcion(false, "Esta semana no")}</div>`}
+      </div>
+      <div class="panel">
+        ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
+        ${(d.anuncios || []).length ? `<div>${d.anuncios.map((a) => `<div class="aviso-eq"><small>${ic("megaphone")}Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</small>
+          <b>${esc(a.titulo)}</b><p style="white-space:pre-wrap">${esc(a.texto)}</p></div>`).join("")}</div>` : ""}
+        <div id="avisos"></div>
+        ${d.versiculo ? `<div class="versiculo ${d.versiculo.texto.length > 90 ? "largo" : ""}">
+          <div class="nota">${ic("book-open")} Palabra de Dios de hoy</div>
+          <p>«${esc(d.versiculo.texto)}»</p>
+          <b>${esc(d.versiculo.cita)}</b>
+        </div>` : ""}
+        ${proximos.length ? `<div><h2 class="tit">Próximos cumpleaños</h2>
+          ${proximos.map((c) => { const f = new Date(c.fecha + "T12:00:00"); return `<div class="cumple"><time datetime="${esc(c.fecha)}"><b>${f.getDate()}</b>${f.toLocaleDateString("es-ES", { month: "short" })}</time><div><b>${esc(c.nombre)}</b><div class="nota">${esc(fecha(c.fecha))}</div></div></div>`; }).join("")}
+        </div>` : ""}
+      </div>
     </section>
-    <div id="avisos"></div>
-    ${d.versiculo ? `<section class="versiculo">
-      ${ic("book-open")}
-      <div class="nota">Palabra de Dios de hoy</div>
-      <p>«${esc(d.versiculo.texto)}»</p>
-      <b>${esc(d.versiculo.cita)}</b>
-    </section>` : ""}
-    ${proximos.length ? `<div class="card pila">
-      ${cab("cake", "Próximos cumpleaños", "", "rosa")}
-      <div class="linea-lista">${proximos.map((c) => `<div class="fecha-cumple"><b>${esc(c.nombre)}</b><span>${esc(fecha(c.fecha))}</span></div>`).join("")}</div>
-    </div>` : ""}
-    <div class="card notas pila">
-      ${cab("notebook-pen", "¿Algún cambio? Escríbenos", "Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).")}
-      <div class="filtros libre">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-      <textarea id="txtNota" rows="3" maxlength="500" data-guardado aria-label="Tu nota" placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
-      <button class="btn bloque" id="btnNota">Enviar nota</button>
-      ${d.notas && d.notas.length ? `<h3 class="sub-sec">Tus últimas notas</h3><div class="linea-lista">${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
-    </div>
+    <section data-vista="escribir">
+      <div class="portada">${marca}<h1 class="tope">¿Algún cambio? Escríbenos</h1><p>Lo lee el equipo de voluntarios.</p></div>
+      <div class="panel">
+        <div class="charla">
+          <div class="globo">Cuéntanos si ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</div>
+          ${notas.map((n) => `<div class="globo mio nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? ic("check-check") + "Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}
+        </div>
+        <div class="redactar">
+          <div class="filtros libre">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+          <textarea id="txtNota" rows="3" maxlength="500" data-guardado aria-label="Tu nota" placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
+          <button class="btn bloque" id="btnNota">Enviar nota</button>
+        </div>
+      </div>
+    </section>
+    <section data-vista="datos">
+      <div class="portada">${marca}<h1 class="tope">Tus datos</h1><p>${d.adultos} adulto${d.adultos === 1 ? "" : "s"}${d.ninos ? ` y ${d.ninos} niño${d.ninos === 1 ? "" : "s"}` : ""} en casa.${d.responsable ? ` Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.` : ""}</p></div>
+      <div class="panel">
+    <div id="avisosDatos"></div>
     <details class="card">
-      <summary><span class="cab-ic">${ic("lock")}</span>Tus datos y privacidad${ic("chevron-right")}</summary>
+      <summary><span class="cab-ic">${ic("lock")}</span>Privacidad${ic("chevron-down")}</summary>
       <div class="pila">
         <p><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
         <p><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
@@ -179,13 +228,24 @@ function pintar(d) {
       </div>
     </details>
     ${tarjetaContacto()}
-    ${d.responsable ? `<p class="nota centro">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
-    <div class="centro"><button class="enlace suave" id="otro">No soy yo / cambiar código</button></div>`;
+    <div class="centro"><button class="enlace suave" id="otro">No soy yo / cambiar código</button></div>
+      </div>
+    </section>
+    <nav class="tabs" aria-label="Secciones">${[["inicio", "shopping-bag", "Mi bolsa"], ["escribir", "message-circle", "Escribir"], ["datos", "circle-user-round", "Mis datos"]].map(([v, i, t]) => `<button data-ir="${v}"><span class="ic">${ic(i)}</span>${t}</button>`).join("")}</nav>`;
+  const ir = (v) => {
+    vista = v;
+    caja.querySelectorAll("[data-vista]").forEach((x) => (x.hidden = x.dataset.vista !== v));
+    caja.querySelectorAll("[data-ir]").forEach((b, i) => { const si = b.dataset.ir === v; b.classList.toggle("activo", si); si ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (si) b.parentElement.style.setProperty("--i", i); });
+  };
+  caja.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => { ir(b.dataset.ir); scrollTo(0, 0); }));
+  ir(vista);
+  // La bolsa se llena al decir que sí y se vacía al decir que no
+  if (antes !== llena) requestAnimationFrame(() => requestAnimationFrame(() => caja.querySelector(".ilu")?.classList.toggle("llena", llena)));
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
     if (error) { toast("No se ha podido guardar. Inténtalo otra vez.", false); b.disabled = false; return; }
-    pintar(data); caja.classList.add("recien");
+    pintar(data); caja.classList.add("recien"); if (data.viene) navigator.vibrate?.(15);
   }));
   fiesta(hoyCumplen);
   pintarAvisos();
@@ -201,7 +261,7 @@ function pintar(d) {
     pintar(data);
     toast("Nota enviada. El equipo la verá.");
   };
-  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
+  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; vista = "inicio"; bolsaLlena = false; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
 /* ---------- Confeti: salta cada vez que se abre la app el día del cumpleaños ---------- */
@@ -235,14 +295,14 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f1f5f2", theme_color: "#f1f5f2", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#0d3f2e", theme_color: "#0d3f2e", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
 async function miSub() { const r = reg || (await navigator.serviceWorker.ready); return r.pushManager.getSubscription(); }
 
 async function pintarAvisos() {
-  const el = document.getElementById("avisos"); if (!el) return;
+  let el = document.getElementById("avisos"); if (!el) return;
   const caj = (html) => (el.innerHTML = `<div class="card pila">${html}</div>`);
   if (!pushOK) {
     if (esIOS && !instalada) return caj(`${cab("bell", "Recibe el aviso del reparto")}
@@ -256,6 +316,7 @@ async function pintarAvisos() {
   if (Notification.permission === "denied") return caj(`${cab("bell-off", "Avisos bloqueados", "Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.", "naranja")}`);
   let sub = null; try { sub = await miSub(); } catch {}
   if (sub && Notification.permission === "granted") {
+    el.innerHTML = ""; el = document.getElementById("avisosDatos"); // ya activados: no ocupan sitio en la portada
     caj(`${cab("bell", "Avisos activados", aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso.")}<button class="enlace suave junto" id="btnBaja">Desactivar avisos</button>`);
     document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
     sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió

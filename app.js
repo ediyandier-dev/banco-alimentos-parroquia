@@ -62,6 +62,9 @@ function confirmar(texto, { si = "Aceptar", peligro = false } = {}) {
 // Cabecera de tarjeta: icono, título y una línea de explicación
 const cab = (icono, titulo, nota = "", color = "") => `<div class="cab"><span class="cab-ic ${color}">${ic(icono)}</span><div><b>${titulo}</b>${nota ? `<div class="nota">${nota}</div>` : ""}</div></div>`;
 const iniciales = (n) => esc(n.replace(/^familia\s+/i, "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase());
+// Cada nombre tiene siempre el mismo color
+const TONOS = [["#dff0e6", "#1d6848"], ["#fdeeda", "#8a4b10"], ["#e2eef7", "#225f88"], ["#fbe6ec", "#a03457"], ["#ece8f7", "#5a4596"], ["#f1eed2", "#6a5c0c"]];
+const tono = (n) => { const [c, t] = TONOS[[...n].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7) % TONOS.length]; return `--c:${c};--t:${t}`; };
 function abrirModal(html) { $("#modalHoja").innerHTML = `<button type="button" class="hoja-x" data-cerrar aria-label="Cerrar">${ic("x")}</button>` + html; if ($("#modal").classList.contains("oculto")) $("#modalHoja").scrollTop = 0; $("#modal").classList.remove("oculto"); }
 function cerrarModal() { $("#modal").classList.add("oculto"); }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal" || e.target.closest("[data-cerrar]")) cerrarModal(); });
@@ -218,18 +221,18 @@ async function cargarAvisos() {
 }
 // No tiene sentido preguntar «¿vienes?» si no hay reparto o si ya se hizo otro día
 const preguntar = () => !S.cambio?.cal_suspendido && diaReparto() >= iso(hoyMadrid());
-function bloqueAvisos() {
-  const n = activas().filter((f) => S.push.has(f.id)).length, tot = activas().length;
-  const u = S.ultimoEnvio;
-  return `<div class="atajos">
-      <button class="atajo" id="btnAnuncio"><span class="cab-ic naranja">${ic("megaphone")}</span>Escribir un aviso</button>
-      <button class="atajo" id="btnCumples"><span class="cab-ic rosa">${ic("cake")}</span>Próximos cumpleaños</button>
-      <button class="atajo" id="btnCalendario"><span class="cab-ic azul">${ic("calendar-days")}</span>Google Calendar</button>
-    </div>
-    <div class="card pila sep avisos-eq">
-      ${cab("bell", `${n} de ${tot} familias reciben avisos`, `Aviso automático los miércoles a las 12:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}`)}
-      <button class="btn sec bloque" id="btnAvisar" ${n && preguntar() ? "" : "disabled"}>Enviar aviso ahora</button>
+function accionesPortada() {
+  const n = activas().filter((f) => S.push.has(f.id)).length;
+  return `<div class="redondas no-print">
+      <button class="fuerte" id="btnAnuncio"><span>${ic("megaphone")}</span>Escribir aviso</button>
+      <button id="btnAvisar" ${n && preguntar() ? "" : "disabled"}><span>${ic("bell")}</span>Preguntar quién viene</button>
+      <button id="btnCumples"><span>${ic("cake")}</span>Cumple-<wbr>años</button>
+      <button id="btnCalendario"><span>${ic("calendar-days")}</span>Calendario</button>
     </div>`;
+}
+function pieAvisos() {
+  const n = activas().filter((f) => S.push.has(f.id)).length, tot = activas().length, u = S.ultimoEnvio;
+  return `<div class="card pie">${cab("bell", `${n} de ${tot} familias reciben avisos`, `Aviso automático los miércoles a las 12:00 a quien no haya respondido (las de domicilio no lo reciben).${u ? ` Último: ${cuando(u.created_at)} (${u.enviados} enviado${u.enviados === 1 ? "" : "s"}).` : ""}`)}</div>`;
 }
 function enganchaAvisos() {
   const ba = $("#btnAnuncio"); if (ba) ba.onclick = abrirAnuncios;
@@ -238,9 +241,9 @@ function enganchaAvisos() {
   const b = $("#btnAvisar"); if (!b) return;
   b.onclick = async () => {
     if (!(await confirmar(`¿Mandar ahora el aviso «¿Vienes ${S.cambio ? "el " + fechaLarga(diaReparto()) : "este viernes"}?» a las familias que recogen y aún no han respondido?\n\nLas de domicilio no lo reciben.`, { si: "Enviar aviso" }))) return;
-    b.disabled = true; b.textContent = "Enviando…";
+    b.disabled = true;
     const { data, error } = await sb.functions.invoke("ig-avisos", { body: {} });
-    if (falla(error)) { b.disabled = false; b.textContent = "Enviar aviso ahora"; return; }
+    if (falla(error)) { b.disabled = false; return; }
     toast(data.destinatarios ? `Aviso enviado a ${data.enviados} móvil${data.enviados === 1 ? "" : "es"}` : "Todas las familias que recogen y tienen avisos ya han respondido");
     await cargarAvisos(); pintar(false);
   };
@@ -525,7 +528,7 @@ async function marcarLeida(id) {
 }
 function bloqueNotas() {
   if (!S.notas.length) return "";
-  return `<div class="card pila sep">
+  return `<div class="card pila sep" style="background:var(--naranja-claro)">
     ${cab("notebook-pen", `${S.notas.length} nota${S.notas.length > 1 ? "s" : ""} nueva${S.notas.length > 1 ? "s" : ""} de las familias`, "", "naranja")}
     <div class="linea-lista">${S.notas.map((n) => `<div class="prod"><div class="n"><b>${esc(nomFam(n.familia_id))}</b><div>${esc(n.texto)}</div><div class="nota">${cuando(n.created_at)}</div></div>
       <button class="btn sec chico" data-leida="${n.id}">${ic("check")}Leída</button></div>`).join("")}</div>
@@ -549,9 +552,14 @@ async function guardarAsis(fid, cambios) {
   S.asis[fid] = { ...prev, ...cambios };
   // Hora provisional en pantalla; la definitiva la pone la base de datos.
   if (S.asis[fid].viene !== prev.viene) Object.assign(S.asis[fid], { respondido_at: new Date().toISOString(), respondido_por: S.yo.nombre, confirmado_por_familia: false });
-  pintarViernes(false);
+  conMovimiento(() => pintarViernes(false));
   const { error } = await sb.from("ig_asistencias").upsert({ familia_id: fid, fecha: S.fecha, viene: S.asis[fid].viene, recogido: S.asis[fid].recogido, recogido_at: S.asis[fid].recogido ? new Date().toISOString() : null, marcado_por: S.yo.nombre }, { onConflict: "familia_id,fecha" });
   if (falla(error)) { S.asis[fid] = prev; pintarViernes(false); }
+}
+// Las filas viajan a su grupo nuevo. Donde el navegador no sabe hacerlo, cambian sin más.
+function conMovimiento(pinta) {
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(pinta).finished.catch(() => {});
+  else pinta();
 }
 let tRT;
 function suscribir() {
@@ -566,7 +574,7 @@ function suscribir() {
 
 /* ---------- Navegación ---------- */
 function marcarTab() {
-  $$(".tabs button").forEach((x) => { const si = x.dataset.tab === S.tab; x.classList.toggle("activo", si); si ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
+  $$(".tabs button").forEach((x) => { const si = x.dataset.tab === S.tab; x.classList.toggle("activo", si); if (si) x.parentElement.style.setProperty("--i", [...x.parentElement.children].indexOf(x)); si ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
 }
 $$(".tabs button").forEach((b) => (b.onclick = async () => {
   S.tab = b.dataset.tab; marcarTab(); window.scrollTo(0, 0);
@@ -584,15 +592,14 @@ async function pintar(recargar = true) {
   if (t === "historial") return pintarHistorial();
   if (t === "equipo") return pintarEquipo();
 }
-// Portada verde de cada pestaña: la semana elegida y, debajo, su resumen
+// Portada de color de cada pestaña: la semana elegida y, debajo, su resumen
 function portada(resumen = "") {
-  return `<section class="portada"><div class="viernes-sel">
-    <button class="btn-redondo" data-sem="-7" aria-label="Viernes anterior">${ic("chevron-left")}</button>
+  const pastilla = (n) => { const f = sumarDias(S.fecha, n), t = `<b>${+f.slice(8)}</b>${new Date(f + "T12:00:00").toLocaleDateString("es-ES", { month: "short" })}`; return n ? `<button data-sem="${n}" aria-label="Viernes ${esc(fechaCorta(f))}">${t}</button>` : `<span aria-current="date">${t}</span>`; };
+  return `<section class="portada">
+    <div class="semanas">${[-14, -7, 0, 7, 14].map(pastilla).join("")}</div>
     <div class="fecha"><small>${etiquetaFecha(S.fecha)}</small><span>${esc(fechaLarga(diaReparto()))}${S.cambio?.cal_hora && !S.cambio.cal_suspendido ? ` · ${S.cambio.cal_hora.slice(0, 5)}` : ""}</span><input type="date" value="${S.fecha}" id="inFecha" aria-label="Elegir otra semana"></div>
-    <button class="btn-redondo" data-sem="7" aria-label="Viernes siguiente">${ic("chevron-right")}</button>
-  </div>
-  ${resumen}
-  ${S.fecha >= viernesBase() ? `<button class="btn-claro no-print" id="btnCambiarDia">${ic("calendar-clock")}${S.cambio ? "Editar el cambio de día u hora" : "Cambiar el día o la hora"}</button>` : ""}</section>`;
+    ${S.fecha >= viernesBase() ? `<button class="btn-claro no-print" id="btnCambiarDia">${ic("calendar-clock")}${S.cambio ? "Editar el cambio de día u hora" : "Cambiar el día o la hora"}</button>` : ""}
+    ${resumen}</section>`;
 }
 function enganchaSelector() {
   $$("[data-sem]").forEach((b) => (b.onclick = () => { S.fecha = sumarDias(S.fecha, +b.dataset.sem); pintar(); }));
@@ -615,6 +622,7 @@ async function pintarViernes(recargar = true) {
   const resps = [...new Set(fams.map((f) => f.responsable).filter(Boolean))].sort();
 
   let lista = fams;
+  const pendientes = fams.filter((f) => estado(f).viene !== false && !estado(f).recogido);
   if (S.filtro === "pendientes") lista = lista.filter((f) => estado(f).viene !== false && !estado(f).recogido);
   if (S.filtro === "sinconf") lista = sinConf;
   if (S.filtro === "casa") lista = casa;
@@ -624,29 +632,44 @@ async function pintarViernes(recargar = true) {
   const orden = (f) => (estado(f).recogido ? 3 : estado(f).viene === false ? 4 : estado(f).viene == null ? 2 : 1);
   lista = [...lista].sort((a, b) => orden(a) - orden(b) || turno(a) - turno(b) || a.nombre.localeCompare(b.nombre));
 
-  const chip = (k, t) => `<button class="chip ${S.filtro === k ? "activo" : ""}" data-filtro="${k}">${t}</button>`;
-  const avance = Math.min(100, (entregadas.length / objetivo) * 100), antes = S.avance ?? 0, corrido = $(".filtros")?.scrollLeft || 0;
-  $("#contenido").innerHTML = `
-    ${portada(`<div class="avance"><b>${entregadas.length}</b> de ${vienen.length} bolsas entregadas</div>
-    <div class="barra"><i style="width:${antes}%"></i></div>
-    <div class="stats">
-      <div class="stat verde"><b>${vienen.length}</b><span>Vienen</span></div>
-      <div class="stat naranja"><b>${sinConf.length}</b><span>Sin confirmar</span></div>
-      <div class="stat rojo"><b>${noVienen.length}</b><span>No vienen</span></div>
-      <div class="stat azul"><b>${casa.length}</b><span>A domicilio</span></div>
-    </div>`)}
+  const chip = (k, t, n) => `<button class="chip ${S.filtro === k ? "activo" : ""}" data-filtro="${k}">${t} <b>${n}</b></button>`;
+  const grupos = [[1, "Por entregar"], [2, "Sin confirmar"], [3, "Entregadas"], [4, "No vienen"]].map(([o, t]) => [t, lista.filter((f) => orden(f) === o)]).filter(([, l]) => l.length);
+  // Anillo: de las familias que esperamos, cuántas tienen ya la bolsa, cuántas faltan y cuántas no han contestado
+  const faltan = vienen.filter((f) => !estado(f).recogido).length, total = entregadas.length + faltan + sinConf.length || 1;
+  const tramos = (e, p) => { const hueco = 1.2, t = [e, p].map((n) => (n / total) * 100); return [[t[0], 0], [t[1], t[0]]].map(([l, d]) => `stroke-dasharray:${Math.max(0, l - (l < 100 && l ? hueco : 0))} 200;stroke-dashoffset:${-d}`); };
+  const antes = tramos(...(S.aro || [0, 0])), ahora = tramos(entregadas.length, faltan), corrido = $(".filtros")?.scrollLeft || 0;
+  S.aro = [entregadas.length, faltan];
+  $("#contenido").innerHTML = `<div class="vista">
+    ${portada(`<div class="resumen">
+      <div class="aro"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100" style="--c:var(--verde-hoja);${antes[0]}"/><circle cx="60" cy="60" r="52" pathLength="100" style="--c:var(--mango);${antes[1]}"/></svg>
+        <div><b>${entregadas.length}</b>de ${Math.max(vienen.length, entregadas.length)} bolsas</div></div>
+      <ul class="cuentas">
+        <li><i style="--c:var(--verde-hoja)"></i>Entregadas<b>${entregadas.length}</b></li>
+        <li><i style="--c:var(--mango)"></i>Por entregar<b>${faltan}</b></li>
+        <li><i style="--c:rgba(255,255,255,.3)"></i>Sin confirmar<b>${sinConf.length}</b></li>
+        <li>${ic("x")}No vienen<b>${noVienen.length}</b></li>
+        <li>${ic("house")}A domicilio<b>${casa.length}</b></li>
+      </ul></div>
+      ${S.fecha === viernesBase() ? accionesPortada() : ""}`)}
+    <section class="panel">
     ${bloqueNotas()}
-    ${S.fecha === viernesBase() ? bloqueAvisos() : ""}
+    <div class="busca">${ic("search")}<input class="buscar" id="buscar" aria-label="Buscar familia" placeholder="Buscar familia…" value="${esc(S.q)}"></div>
     <div class="filtros">
-      ${chip("todas", "Todas")}${chip("pendientes", "Por entregar")}${chip("sinconf", "Sin confirmar")}${chip("casa", ic("house") + "Domicilio")}${chip("entregadas", ic("check") + "Entregadas")}
+      ${chip("todas", "Todas", fams.length)}${chip("pendientes", "Sin entregar", pendientes.length)}${chip("sinconf", "Sin confirmar", sinConf.length)}${chip("casa", "Domicilio", casa.length)}${chip("entregadas", "Entregadas", entregadas.length)}
       <select class="chip" id="selResp" aria-label="Persona de contacto"><option value="">Contacto: todos</option>${resps.map((r) => `<option ${S.resp === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
     </div>
-    <div class="busca">${ic("search")}<input class="buscar" id="buscar" aria-label="Buscar familia" placeholder="Buscar familia…" value="${esc(S.q)}"></div>
-    <div class="pila" id="listaFam">
-      ${lista.map(tarjetaViernes).join("") || `<div class="vacio">No hay familias en este filtro.</div>`}
-    </div>`;
-  // La barra avanza desde donde estaba
-  S.avance = avance; void $(".barra").offsetWidth; $(".barra i").style.width = avance + "%"; $(".filtros").scrollLeft = corrido;
+    <div id="listaFam">
+      ${grupos.map(([t, l]) => `<h3 class="grupo"><b>${t}</b>${l.length}</h3>${l.map(filaViernes).join("")}`).join("") || `<div class="vacio">No hay familias en este filtro.</div>`}
+    </div>
+    ${S.fecha === viernesBase() ? pieAvisos() : ""}
+    </section></div>`;
+  // El anillo avanza desde donde estaba
+  void $(".aro").offsetWidth; $$(".aro circle+circle").forEach((c, i) => (c.style.cssText = c.style.cssText.replace(/stroke-dash.*/, "") + ahora[i]));
+  $(".filtros").scrollLeft = corrido;
+  $$("[data-abrir]").forEach((b) => (b.onclick = () => {
+    const id = +b.dataset.abrir; S.abierta = S.abierta === id ? null : id;
+    $$("[data-abrir]").forEach((x) => { const si = +x.dataset.abrir === S.abierta; x.setAttribute("aria-expanded", si); x.closest(".fila").classList.toggle("abierta", si); });
+  }));
   enganchaSelector(); enganchaNotas(); enganchaAvisos();
   $$("[data-filtro]").forEach((b) => (b.onclick = () => { S.filtro = b.dataset.filtro; pintarViernes(false); }));
   $("#selResp").onchange = (e) => { S.resp = e.target.value; pintarViernes(false); };
@@ -669,7 +692,7 @@ async function pintarViernes(recargar = true) {
   $$("[data-entrega]").forEach((b) => (b.onclick = () => {
     const fid = +b.dataset.fid, r = !estado({ id: fid }).recogido;
     guardarAsis(fid, { recogido: r, ...(r ? { viene: true } : {}) });
-    if (r) toast("Bolsa entregada ✓");
+    if (r) { toast("Bolsa entregada ✓"); navigator.vibrate?.(12); }
   }));
 }
 function lineaRespuesta(f) {
@@ -677,43 +700,42 @@ function lineaRespuesta(f) {
   if (!a || a.viene == null) return "";
   const que = a.viene ? "viene" : "no viene";
   const quien = a.confirmado_por_familia ? `La familia confirmó que ${que}` : `${esc(a.respondido_por || "Un voluntario")} marcó que ${que}`;
-  return `<div class="nota" style="margin-top:8px">${ic("clock")} ${quien} · ${a.respondido_at ? `<b>${cuandoDia(a.respondido_at)}</b>` : "hora no guardada"}</div>`;
+  return `<div class="nota">${ic("clock")} ${quien} · ${a.respondido_at ? `<b>${cuandoDia(a.respondido_at)}</b>` : "hora no guardada"}</div>`;
 }
-function tarjetaViernes(f) {
-  const e = estado(f);
-  const cls = e.recogido ? "hecha" : e.viene === false ? "no-viene" : "";
+function filaViernes(f) {
+  const e = estado(f), abierta = S.abierta === f.id;
   const personas = f.adultos + f.ninos, avisable = S.push.has(f.id) && !e.recogido && preguntar();
-  const txtEntrega = e.recogido ? ic("check") + (f.a_domicilio ? "Llevada a casa" : "Entregada") : (f.a_domicilio ? "Marcar llevada" : "Marcar entregada");
-  return `<div class="card fam ${cls}">
-    <div class="fam-cab">
-      ${f.a_domicilio ? `<span class="cab-ic azul" title="A domicilio">${ic("house")}</span>` : turno(f) < 999 ? `<span class="turno" title="Turno de recogida">${turno(f)}º</span>` : ""}
-      <div class="nom">
-        <h3>${esc(f.nombre)}</h3>
-        <div class="dato">${personas} persona${personas === 1 ? "" : "s"} · ${f.adultos} adulto${f.adultos === 1 ? "" : "s"}${f.responsable ? `<br>Contacto: ${esc(f.responsable)}` : ""}</div>
-        <div class="meta">
-          ${e.viene == null ? `<span class="tag pend">Sin confirmar</span>` : ""}
-          ${f.ninos ? `<span class="tag ninos">${ic("baby")}${f.ninos} niño${f.ninos > 1 ? "s" : ""} · extra leche/yogur</span>` : ""}
-          ${f.a_domicilio ? `<span class="tag casa">A domicilio</span>` : ""}
-          ${f.responsable ? "" : `<span class="tag aviso">Sin contacto</span>`}
-          ${notasDe(f.id).length ? `<span class="tag ninos">${ic("notebook-pen")}Nota nueva</span>` : ""}
-          ${S.push.has(f.id) && !avisable ? `<span class="tag" title="Recibe avisos en el móvil">${ic("bell")}Con avisos</span>` : ""}
-        </div>
+  return `<article class="fila ${e.recogido ? "hecha" : e.viene === false ? "no-viene" : ""} ${abierta ? "abierta" : ""}" style="view-transition-name:fila-${f.id}">
+    <div class="fila-top">
+      <button class="fila-cab" data-abrir="${f.id}" aria-expanded="${abierta}">
+        ${f.a_domicilio ? `<span class="turno casa" title="A domicilio">${ic("house")}</span>` : `<span class="turno" title="Turno de recogida">${turno(f) < 999 ? turno(f) + "º" : "—"}</span>`}
+        <span class="n"><b>${esc(f.nombre)}</b><span>${personas} persona${personas === 1 ? "" : "s"}${f.ninos ? ` · ${f.ninos} niño${f.ninos > 1 ? "s" : ""}` : ""}${notasDe(f.id).length ? `<span class="alerta" title="Nota nueva">${ic("notebook-pen")}</span>` : ""}${f.responsable ? "" : `<span class="alerta" title="Sin contacto">${ic("triangle-alert")}</span>`}<span class="gira">${ic("chevron-down")}</span></span></span>
+      </button>
+      <button class="dar ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}" aria-pressed="${e.recogido}" aria-label="${e.recogido ? "Entregada" : "Marcar entregada"}: ${esc(f.nombre)}">${e.recogido ? ic("check") + (f.a_domicilio ? "Llevada" : "Dada") : f.a_domicilio ? "Llevar" : "Entregar"}</button>
+    </div>
+    <div class="fila-det"><div><div class="fila-int">
+      <div>
+        <div>${f.adultos} adulto${f.adultos === 1 ? "" : "s"}${f.ninos ? ` y ${f.ninos} niño${f.ninos > 1 ? "s" : ""}: <b>extra de leche y yogur</b>` : ""}</div>
+        <div class="dato">${f.responsable ? `Contacto: ${esc(f.responsable)}` : "Sin persona de contacto"}${S.push.has(f.id) ? " · Recibe avisos" : " · Sin avisos"}</div>
+        ${notasDe(f.id).map((n) => `<div class="nota" style="color:var(--naranja-tinta)">${ic("notebook-pen")} ${esc(n.texto)}</div>`).join("")}
         ${lineaRespuesta(f)}
-        ${f.a_domicilio && f.direccion ? `<div class="nota" style="margin-top:8px">${ic("map-pin")} <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
+        ${f.a_domicilio && f.direccion ? `<div class="nota">${ic("map-pin")} <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.direccion)}" target="_blank" rel="noopener">${esc(f.direccion)}</a></div>` : ""}
       </div>
-    </div>
-    <div class="acciones">
-      <div class="seg">
-        <button class="si ${e.viene === true ? "activo" : ""}" aria-pressed="${e.viene === true}" data-viene="si" data-fid="${f.id}">Viene</button>
-        <button class="no ${e.viene === false ? "activo" : ""}" aria-pressed="${e.viene === false}" data-viene="no" data-fid="${f.id}">No</button>
+      <div class="acciones">
+        <div class="seg">
+          <button class="si ${e.viene === true ? "activo" : ""}" aria-pressed="${e.viene === true}" data-viene="si" data-fid="${f.id}">Viene</button>
+          <button class="no ${e.viene === false ? "activo" : ""}" aria-pressed="${e.viene === false}" data-viene="no" data-fid="${f.id}">No viene</button>
+        </div>
+        ${avisable ? `<button class="btn sec chico" data-avisar1="${f.id}" aria-label="Mandar aviso solo a ${esc(f.nombre)}">${ic("bell")}Avisar</button>` : ""}
       </div>
-      <button class="btn-entrega ${e.recogido ? "hecho" : ""}" data-entrega data-fid="${f.id}">${txtEntrega}</button>
-      ${avisable ? `<button class="icono-btn" data-avisar1="${f.id}" title="Mandar aviso solo a esta familia" aria-label="Mandar aviso solo a ${esc(f.nombre)}">${ic("bell")}</button>` : ""}
-    </div>
-  </div>`;
+    </div></div></div>
+  </article>`;
 }
 
 /* ---------- REPARTO ---------- */
+// Icono de cada alimento según su nombre; si no se reconoce, un paquete
+const COMIDAS = [[/leche|yogur|batido|nata/i, "milk"], [/arroz|pasta|harina|pan\b|cereal|trigo|macarr|espague|fideo/i, "wheat"], [/lentej|garban|alubia|jud[ií]a|legumbre/i, "bean"], [/aceite|vinagre|agua|zumo/i, "droplet"], [/at[uú]n|pescad|sardina|caballa/i, "fish"], [/huevo/i, "egg"], [/galleta|bizcoch|bollo|magdalena/i, "cookie"], [/az[uú]car|chocolate|dulce|miel/i, "candy"], [/fruta|manzana|naranja|pera|pl[aá]tano/i, "apple"], [/verdura|patata|zanahoria|cebolla/i, "carrot"], [/tomate|caldo|sopa|papilla|pur[eé]|potito/i, "soup"], [/ensalada|lechuga/i, "salad"]];
+const iconoComida = (n) => ic((COMIDAS.find(([re]) => re.test(n)) || [0, "package"])[1]);
 const PASO = (u) => (/^(kg|l|litros?)$/i.test(u.trim()) ? 0.1 : 1);
 const fmt = (n, u) => (PASO(u) < 1 ? (Math.round(n * 10) / 10).toLocaleString("es-ES") : Math.round(n).toLocaleString("es-ES")) + " " + u;
 function repartoMayorResto(unidades, pesos) {
@@ -737,10 +759,11 @@ async function pintarReparto(recargar = true) {
 
   const lineasBolsa = generales.map((p) => {
     const paso = PASO(p.unidad), uds = Math.round(p.cantidad / paso);
-    if (!B) return `<li>${esc(p.nombre)}: —</li>`;
+    const i = iconoComida(p.nombre);
+    if (!B) return `<li>${i}<span>${esc(p.nombre)}: —</span></li>`;
     const por = Math.floor(uds / B), sobra = uds - por * B;
-    if (por === 0) return `<li><b>${esc(p.nombre)}</b>: no llega para todas. ${fmt(sobra * paso, p.unidad)} para ${sobra} bolsas (prioridad: familias más grandes).</li>`;
-    return `<li><b>${fmt(por * paso, p.unidad)}</b> de ${esc(p.nombre)}${sobra ? ` <span class="nota">(sobran ${fmt(sobra * paso, p.unidad)})</span>` : ""}</li>`;
+    if (por === 0) return `<li>${i}<span><b>${esc(p.nombre)}</b>: no llega para todas. <small>${fmt(sobra * paso, p.unidad)} para ${sobra} bolsas (prioridad: familias más grandes).</small></span></li>`;
+    return `<li>${i}<span><b>${fmt(por * paso, p.unidad)}</b> de ${esc(p.nombre)}${sobra ? ` <small>(sobran ${fmt(sobra * paso, p.unidad)})</small>` : ""}</span></li>`;
   }).join("");
 
   let tablaNinos = "";
@@ -754,40 +777,37 @@ async function pintarReparto(recargar = true) {
     }
   }
 
-  $("#contenido").innerHTML = `
-    ${portada(`<div class="stats">
-      <div class="stat verde"><b>${B}</b><span>Bolsas</span></div>
-      <div class="stat naranja"><b>${conNinos.length}</b><span>Con niños</span></div>
-      <div class="stat naranja"><b>${K}</b><span>Niños total</span></div>
-      <div class="stat azul"><b>${bolsasFam.filter((f) => f.a_domicilio).length}</b><span>A domicilio</span></div>
-    </div>`)}
-    <label class="check no-print" style="margin:0 4px 12px"><input type="checkbox" id="chkPend" ${S.incluirPendientes ? "checked" : ""}> Contar también las familias sin confirmar</label>
-
-    <div class="card pila no-print">
-      ${cab("shopping-bag", "¿Qué comida ha llegado?")}
+  $("#contenido").innerHTML = `<div class="vista">
+    ${portada(`<div class="saco-caja"><svg class="saco-asa" viewBox="0 0 130 60" aria-hidden="true"><path d="M14 60V46a32 32 0 0 1 32-32h38a32 32 0 0 1 32 32v14" fill="none" stroke="#c9a872" stroke-width="9"/></svg>
+      <div class="saco"><h3>Cada bolsa lleva</h3>
+      ${generales.length ? `<ul>${lineasBolsa}</ul>` : `<p class="nota" style="padding:8px 10px 0">Añade lo que ha llegado y aquí verás cuánto meter en cada bolsa.</p>`}</div></div>
+      <ul class="cuentas" style="margin-top:24px">
+        <li>${ic("shopping-bag")}Bolsas iguales<b>${B}</b></li>
+        <li>${ic("baby")}Familias con niños<b>${conNinos.length}</b></li>
+        <li>${ic("users")}Niños en total<b>${K}</b></li>
+        <li>${ic("house")}A domicilio<b>${bolsasFam.filter((f) => f.a_domicilio).length}</b></li>
+      </ul>`)}
+    <section class="panel">
+    <div class="no-print">
+      <div class="titulo-sec" style="margin-top:0"><h2>Comida que ha llegado</h2><button class="btn sec" onclick="window.print()">${ic("printer")}Imprimir</button></div>
       <form id="fProd" class="prod-form">
         <input class="buscar" name="nombre" aria-label="Producto" placeholder="Producto (ej: Arroz)" required list="dlProd">
         <input class="buscar" name="cantidad" aria-label="Cantidad" type="number" step="0.1" min="0" placeholder="Cantidad" required inputmode="decimal">
         <select class="buscar" name="unidad" aria-label="Unidad"><option>uds</option><option>kg</option><option>l</option><option>paquetes</option><option>latas</option><option>bricks</option></select>
         <label class="check ancho"><input type="checkbox" name="ninos"> Es para niños (leche, yogur, papilla…)</label>
-        <button class="btn ancho">Añadir</button>
+        <button class="btn ancho">${ic("plus")}Añadir</button>
       </form>
       <datalist id="dlProd">${["Arroz", "Pasta", "Lentejas", "Garbanzos", "Aceite", "Leche", "Yogur", "Atún", "Tomate frito", "Galletas", "Azúcar", "Harina", "Fruta", "Verdura", "Papilla", "Leche infantil"].map((x) => `<option>${x}</option>`).join("")}</datalist>
-      <div>${prods.map((p) => `<div class="prod"><span class="n">${p.para_ninos ? ic("baby") : ""}${esc(p.nombre)}</span><b>${fmt(p.cantidad, p.unidad)}</b><button class="icono-btn" data-borrar-prod="${p.id}" title="Quitar" aria-label="Quitar ${esc(p.nombre)}">${ic("x")}</button></div>`).join("") || `<p class="nota">Todavía no has añadido productos para este viernes.</p>`}</div>
+      <div style="margin-top:16px">${prods.map((p) => `<div class="prod"><span class="comida ${p.para_ninos ? "nino" : ""}">${iconoComida(p.nombre)}</span><span class="n"><b>${esc(p.nombre)}</b>${p.para_ninos ? `<div class="nota">Para niños</div>` : ""}</span><b>${fmt(p.cantidad, p.unidad)}</b><button class="icono-btn" data-borrar-prod="${p.id}" title="Quitar" aria-label="Quitar ${esc(p.nombre)}">${ic("x")}</button></div>`).join("") || `<p class="nota">Todavía no has añadido productos para este viernes.</p>`}</div>
+      <label class="check" style="margin:12px 0"><input type="checkbox" id="chkPend" ${S.incluirPendientes ? "checked" : ""}> Contar también las familias sin confirmar</label>
     </div>
-
-    <div class="titulo-sec" style="margin-top:26px"><h2>Resultado</h2><button class="btn sec no-print" onclick="window.print()">${ic("printer")}Imprimir</button></div>
-    <div class="dos pila"><div class="bolsa">
-      ${cab("shopping-bag", "Cada bolsa lleva", `${B} bolsas iguales`)}
-      ${generales.length ? `<ul>${lineasBolsa}</ul>` : `<p class="nota" style="margin-top:12px">Añade productos arriba y aquí verás cuánto meter en cada bolsa.</p>`}
-    </div>
-    ${infantiles.length ? `<div class="card">${cab("baby", "Extra para familias con niños", "Se reparte según el número de niños de cada familia.", "naranja")}<div class="tabla">${tablaNinos}</div></div>` : ""}</div>
+    ${infantiles.length ? `<div class="card">${cab("baby", "Extra para familias con niños", "Se reparte según el número de niños de cada familia.", "naranja")}<div class="tabla">${tablaNinos}</div></div>` : ""}
     <div class="card" style="margin-top:14px">
       ${cab("clipboard-list", "Lista de bolsas", "", "azul")}
       <div class="tabla"><table class="t"><thead><tr><th>Turno</th><th>Familia</th><th>Pers.</th><th>Entrega</th><th>Contacto</th></tr></thead><tbody>
       ${[...bolsasFam].sort((a, b) => turno(a) - turno(b)).map((f) => `<tr><td><b>${turno(f) < 999 ? turno(f) + "º" : "—"}</b></td><td>${esc(f.nombre)}</td><td>${f.adultos + f.ninos}${f.ninos ? ` (${f.ninos} niño${f.ninos === 1 ? "" : "s"})` : ""}</td><td>${f.a_domicilio ? "A casa" : "Recoge"}</td><td>${esc(f.responsable || "—")}</td></tr>`).join("") || `<tr><td colspan="5" class="nota">Ninguna familia confirmada aún.</td></tr>`}
       </tbody></table></div>
-    </div>`;
+    </div></section></div>`;
   enganchaSelector();
   $("#chkPend").onchange = (e) => { S.incluirPendientes = e.target.checked; pintarReparto(false); };
   $("#fProd").onsubmit = async (e) => {
@@ -808,31 +828,39 @@ function pintarFamilias() {
   const lista = S.familias.filter((f) => f.nombre.toLowerCase().includes(q.toLowerCase()));
   const act = S.familias.filter((f) => f.activa);
   const tot = act.reduce((a, f) => a + f.adultos + f.ninos, 0), nin = act.reduce((a, f) => a + f.ninos, 0);
-  $("#contenido").innerHTML = `
-    <div class="titulo-sec"><h2>Familias</h2><div class="acciones"><button class="btn sec" id="btnTodasNotas">${ic("notebook-pen")}Notas</button><button class="btn" id="btnNueva">${ic("plus")}Nueva</button></div></div>
-    <div class="portada"><div class="stats" style="margin-top:2px">
-      <div class="stat verde"><b>${act.length}</b><span>Activas</span></div>
-      <div class="stat"><b>${tot}</b><span>Personas</span></div>
-      <div class="stat naranja"><b>${nin}</b><span>Niños</span></div>
-      <div class="stat azul"><b>${act.filter((f) => f.a_domicilio).length}</b><span>Domicilio</span></div>
-    </div></div>
+  $("#contenido").innerHTML = `<div class="vista">
+    <section class="portada">
+      <h2>Familias</h2>
+      <div class="gente" aria-hidden="true">${Array.from({ length: tot }, (_, i) => `<i class="${i < tot - nin ? "" : "n"}" style="--i:${i}"></i>`).join("")}</div>
+      <p class="frase">Cada punto es una persona. Ayudáis a <b>${tot} personas</b> de <b>${act.length} familias</b>.</p>
+      <ul class="cuentas" style="margin:16px 0 20px">
+        <li><i style="--c:#f6ead0"></i>Adultos<b>${tot - nin}</b></li>
+        <li><i style="--c:var(--mango)"></i>Niños<b>${nin}</b></li>
+        <li>${ic("house")}Familias a domicilio<b>${act.filter((f) => f.a_domicilio).length}</b></li>
+      </ul>
+      <div class="redondas" style="grid-template-columns:repeat(2,110px)">
+        <button class="fuerte" id="btnNueva"><span>${ic("plus")}</span>Nueva familia</button>
+        <button id="btnTodasNotas"><span>${ic("notebook-pen")}</span>Todas las notas</button>
+      </div>
+    </section>
+    <section class="panel">
     ${bloqueNotas()}
     <div class="busca">${ic("search")}<input class="buscar" id="buscarFam" aria-label="Buscar familia" placeholder="Buscar familia…" value="${esc(q)}"></div>
-    <div class="lista">
+    <div class="lista par">
       ${lista.map((f) => `<button class="item ${f.activa ? "" : "apagada"}" data-editar="${f.id}">
-        <span class="inicial" aria-hidden="true">${iniciales(f.nombre)}</span>
+        <span class="inicial" aria-hidden="true" style="${tono(f.nombre)}">${iniciales(f.nombre)}</span>
         <div class="n"><h3>${esc(f.nombre)}</h3>
-          <div class="dato">${f.adultos} adulto${f.adultos === 1 ? "" : "s"}${f.ninos ? ` · ${f.ninos} niño${f.ninos === 1 ? "" : "s"}` : ""}${f.responsable ? `<br>Contacto: ${esc(f.responsable)}` : ""}</div>
+          <div class="dato">${f.adultos} adulto${f.adultos === 1 ? "" : "s"}${f.ninos ? ` · ${f.ninos} niño${f.ninos === 1 ? "" : "s"}` : ""}${f.responsable ? ` · ${esc(f.responsable)}` : ""}</div>
           <div class="meta">
             ${f.a_domicilio ? `<span class="tag casa">${ic("house")}Domicilio</span>` : ""}
             ${f.responsable ? "" : `<span class="tag aviso">Sin contacto</span>`}
-            ${S.push.has(f.id) ? `<span class="tag ok">${ic("bell")}Avisos activados</span>` : `<span class="tag">${ic("bell-off")}Sin avisos</span>`}
+            ${S.push.has(f.id) ? "" : `<span class="tag">${ic("bell-off")}Sin avisos</span>`}
             ${!f.activa ? `<span class="tag aviso">De baja</span>` : ""}
             ${/\[verificar/.test(f.notas || "") ? `<span class="tag aviso">Revisar datos</span>` : ""}
             ${notasDe(f.id).length ? `<span class="tag ninos">${ic("notebook-pen")}${notasDe(f.id).length} nota${notasDe(f.id).length > 1 ? "s" : ""} nueva${notasDe(f.id).length > 1 ? "s" : ""}</span>` : ""}
           </div></div>${ic("chevron-right")}
       </button>`).join("") || `<div class="vacio">Sin resultados.</div>`}
-    </div>`;
+    </div></section></div>`;
   $("#buscarFam").oninput = (e) => { S.qFam = e.target.value; const p = e.target.selectionStart; pintarFamilias(); const b = $("#buscarFam"); b.focus(); b.setSelectionRange(p, p); };
   enganchaNotas();
   $("#btnNueva").onclick = () => formFamilia(null);
@@ -933,15 +961,17 @@ async function pintarHistorial() {
     return { f, celdas, racha, total: celdas.filter((c) => c?.recogido).length };
   });
   const alerta = fams.filter((x) => x.racha >= 3);
-  $("#contenido").innerHTML = `
-    ${portada()}
+  const porViernes = fechas.map((d) => data.filter((a) => a.fecha === d && a.recogido).length), tope = Math.max(...porViernes, 1);
+  $("#contenido").innerHTML = `<div class="vista">
+    ${portada(`<div class="barras" role="img" aria-label="Bolsas entregadas cada viernes: ${fechas.map((d, i) => `${fechaCorta(d)}, ${porViernes[i]}`).join("; ")}">${fechas.map((d, i) => `<div class="${d === S.fecha ? "es" : ""}" title="${fechaCorta(d)}: ${porViernes[i]} bolsas"><b>${porViernes[i]}</b><i style="height:${(porViernes[i] / tope) * 100}px;--i:${i}"></i>${fechaCorta(d)}</div>`).join("")}</div>
+    <p class="frase" style="margin-top:12px">Bolsas entregadas en los últimos ocho viernes: <b>${porViernes.reduce((a, b) => a + b, 0)}</b>.</p>`)}
+    <section class="panel">
     ${alerta.length ? `<div class="card sep">${cab("triangle-alert", `${alerta.length} familia${alerta.length > 1 ? "s llevan" : " lleva"} 3 viernes o más sin recoger`, `<b>${alerta.map((x) => esc(x.f.nombre)).join(", ")}.</b> Llama a su contacto para ver qué pasa.`, "rojo")}</div>` : ""}
-    <div class="card hist-wrap">
-      <div class="tabla" tabindex="0" role="region" aria-label="Últimos ocho viernes"><table class="t hist"><thead><tr><th>Familia</th>${fechas.map((d) => `<th class="c">${fechaCorta(d)}</th>`).join("")}<th class="c">Total</th></tr></thead><tbody>
-      ${fams.map((x) => `<tr><td>${esc(x.f.nombre)}</td>${x.celdas.map((c) => `<td class="c">${c?.recogido ? `<span class="pt r" role="img" aria-label="Recogió">${ic("check")}</span>` : c?.viene === false ? `<span class="pt n" role="img" aria-label="Avisó que no venía">${ic("x")}</span>` : `<span class="pt s" role="img" aria-label="Sin datos"></span>`}</td>`).join("")}<td class="c"><b>${x.total}</b></td></tr>`).join("")}
-      </tbody></table></div>
-      <div class="nota leyenda"><span><i class="pt r">${ic("check")}</i>Recogió</span><span><i class="pt n">${ic("x")}</i>Avisó que no venía</span><span><i class="pt s"></i>Sin datos</span></div>
-    </div>`;
+    <h2 class="sub-sec" style="margin-top:4px">Familia por familia</h2>
+    <div class="nota leyenda"><span><i class="pt r">${ic("check")}</i>Recogió</span><span><i class="pt n">${ic("x")}</i>Avisó que no venía</span><span><i class="pt s"></i>Sin datos</span></div>
+    <div class="hist-f cab-h" aria-hidden="true"><b></b>${fechas.map((d) => `<span>${fechaCorta(d)}</span>`).join("")}<span>Total</span></div>
+    ${fams.map((x) => `<div class="hist-f" data-hist><b>${esc(x.f.nombre)}</b>${x.celdas.map((c, i) => `<span class="pt ${c?.recogido ? "r" : c?.viene === false ? "n" : "s"}" role="img" title="${fechaCorta(fechas[i])}" aria-label="${fechaCorta(fechas[i])}: ${c?.recogido ? "recogió" : c?.viene === false ? "avisó que no venía" : "sin datos"}">${c?.recogido ? ic("check") : c?.viene === false ? ic("x") : ""}</span>`).join("")}<span class="tot">${x.total}</span></div>`).join("")}
+    </section></div>`;
   enganchaSelector();
 }
 
@@ -958,8 +988,13 @@ async function pintarEquipo() {
   const ahora = new Date();
   const activas = (invs.data || []).filter((i) => !i.usado_at && new Date(i.expira) > ahora);
   const usadas = (invs.data || []).filter((i) => i.usado_at).slice(0, 5);
-  $("#contenido").innerHTML = `
-    <div class="titulo-sec"><h2>Equipo de voluntarios</h2></div>
+  $("#contenido").innerHTML = `<div class="vista">
+    <section class="portada">
+      <h2>Equipo de voluntarios</h2>
+      <div class="caras" aria-hidden="true">${data.slice(0, 6).map((v) => `<span class="inicial" style="${tono(v.nombre)}">${iniciales(v.nombre)}</span>`).join("")}${data.length > 6 ? `<span class="inicial" style="--c:var(--mango);--t:var(--mango-tinta)">+${data.length - 6}</span>` : ""}</div>
+      <p class="frase">${data.length === 1 ? "<b>1 persona</b> hace" : `<b>${data.length} personas</b> hacen`} posible la ayuda de cada viernes.</p>
+    </section>
+    <section class="panel">
     ${adm ? `<div class="card pila sep">
       ${cab("user-plus", "Invitar a un voluntario", "La app genera un código de un solo uso que vale 7 días. Con él, la persona crea su cuenta y entra directamente.")}
       <label class="check"><input type="checkbox" id="chkAdm"> Que también sea administrador</label>
@@ -972,7 +1007,7 @@ async function pintarEquipo() {
     </div>` : `<div class="card sep"><p class="nota">Para invitar a alguien, pide a un administrador que genere un código desde esta pestaña.</p></div>`}
     <div class="lista sep">
       ${data.map((v) => `<div>
-        <div class="item"><span class="inicial" aria-hidden="true">${iniciales(v.nombre)}</span><div class="n"><h3>${esc(v.nombre)}</h3>
+        <div class="item"><span class="inicial" aria-hidden="true" style="${tono(v.nombre)}">${iniciales(v.nombre)}</span><div class="n"><h3>${esc(v.nombre)}</h3>
           <div class="dato">${esc(v.email || "")}</div>
           <div class="meta">${v.es_admin ? `<span class="tag ok">Admin</span>` : ""}${!v.aprobado ? `<span class="tag aviso">Sin acceso</span>` : ""}</div></div></div>
         ${adm && v.user_id !== S.yo.user_id ? `<div class="item-acc">
@@ -985,7 +1020,7 @@ async function pintarEquipo() {
     <div class="card pila">
       ${cab("lock", "Contacto para borrar datos", `Si una familia o un voluntario pide que se eliminen sus datos de la app, que llame a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>.`)}
       <a class="btn sec bloque" href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${ic("phone")}${esc(IG_CONFIG.CONTACTO_NOMBRE)} · ${esc(IG_CONFIG.CONTACTO_TEL)}</a>
-    </div>`;
+    </div></section></div>`;
   const upd = async (id, cambios) => { const { error } = await sb.from("ig_voluntarios").update(cambios).eq("user_id", id); if (!falla(error)) pintarEquipo(); };
   $$("[data-ap]").forEach((b) => (b.onclick = () => upd(b.dataset.ap, { aprobado: true })));
   $$("[data-adm]").forEach((b) => (b.onclick = () => upd(b.dataset.adm, { es_admin: b.dataset.val === "true" })));
