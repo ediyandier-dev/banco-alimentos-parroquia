@@ -168,8 +168,8 @@ async function arrancar() {
   }
   S.yo = yo;
   mostrar("vApp");
-  $("#tituloApp").textContent = C.NOMBRE;
-  $("#quien").innerHTML = esc(yo.nombre) + (yo.es_admin ? "<span>admin</span>" : "");
+  $("#tituloApp").innerHTML = esc(C.NOMBRE).replace(/ (?="|&quot;)/, "<br>"); // el nombre entre comillas, en su línea
+  $("#quien").innerHTML = esc(yo.nombre) + (yo.es_admin ? " · admin" : "");
   suscribir();
   await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
   volverDondeEstaba();
