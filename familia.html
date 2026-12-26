@@ -139,7 +139,7 @@ function pedirCodigo(msg = "") {
     <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
-      <input class="buscar grande campo-codigo centro" name="c" aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
+      <input class="buscar grande campo-codigo centro" name="c" data-guardado aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
       <button class="btn bloque grande">Entrar</button>
       ${msg ? `<p class="centro" role="alert" style="color:var(--rojo);font-weight:650">${esc(msg)}</p>` : ""}
     </form>
@@ -352,30 +352,49 @@ async function pintarAvisos() {
 }
 
 async function cargar() {
-  if (!codigo) return pedirCodigo();
+  if (!codigo) {
+    pedirCodigo();
+    const v = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); sessionStorage.removeItem("ig_volver");
+    if (v?.escrito) document.querySelector("#f [name=c]").value = v.escrito;
+    return;
+  }
   // Antes de esperar al servidor: Android mira el manifest una sola vez, al acabar de cargar la página,
   // y si aún no está puesto no se entera de que el icono ha cambiado
   ponerManifest();
   const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
-  if (error || !data) { document.getElementById("manif").href = "data:application/json,{}"; localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
+  if (error) return sinConexion();
+  if (!data) { document.getElementById("manif").href = "data:application/json,{}"; localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
   localStorage.setItem("ig_codigo", codigo);
   if (new URLSearchParams(location.search).get("c") !== codigo) history.replaceState(null, "", location.pathname + "?c=" + codigo);
+  const volver = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); sessionStorage.removeItem("ig_volver");
+  if (volver) vista = volver.vista;
   pintar(data);
+  if (volver) scrollTo(0, volver.y);
+}
+// Sin red no se sabe si el código vale: se conserva y se reintenta solo
+function sinConexion() {
+  caja.className = "card"; document.getElementById("arte").hidden = false;
+  caja.innerHTML = `<h1>No hay conexión</h1><p class="sub" role="status">Lo volvemos a intentar solos. No tienes que hacer nada.</p>`;
+  setTimeout(cargar, 5000);
 }
 cargar();
 
-/* ---------- Botón «Actualizar» (actualizar.js): avisa si el equipo cambia algo con el portal abierto ---------- */
-let nuevos = null;
+/* ---------- Botón «Actualizar» (actualizar.js): también sale si el equipo cambia algo con el portal abierto ---------- */
+// Al actualizar, vuelve a la misma pantalla y a la misma altura, o con el código que estaba escribiendo
+window.addEventListener("ig:antes-de-actualizar", () => sessionStorage.setItem("ig_volver", JSON.stringify({ vista, y: scrollY, escrito: document.querySelector("#f [name=c]")?.value })));
 window.IG_DATOS = {
   hayCambios: async () => {
     if (!pintado) return false; // pantalla del código
     const antes = pintado;
     const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
     if (error) throw error;
-    nuevos = data;
     return !!data && pintado === antes && JSON.stringify(data) !== pintado;
   },
-  recargar: async () => pintar(nuevos),
+  recargar: async () => { // se pide otra vez: puede haber respondido desde que salió el botón
+    const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
+    if (error || !data) throw error || new Error("Código no encontrado");
+    pintar(data);
+  },
 };
 </script>
 <script src="actualizar.js"></script>

@@ -146,7 +146,9 @@ function mostrar(id) { ["vAcceso", "vPendiente", "vApp"].forEach((v) => $("#" + 
 async function arrancar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return mostrar("vAcceso");
-  let { data: yo } = await sb.from("ig_voluntarios").select("*").eq("user_id", session.user.id).maybeSingle();
+  let { data: yo, error: sinRed } = await sb.from("ig_voluntarios").select("*").eq("user_id", session.user.id).maybeSingle();
+  // Sin red no se sabe si está aprobado: no hay que pedirle el código, se reintenta solo
+  if (sinRed) { console.error(sinRed); toast("No hay conexión. Lo volvemos a intentar."); return void setTimeout(arrancar, 5000); }
   const nombrePend = localStorage.getItem("ig_nombre_pendiente") || session.user.user_metadata?.nombre || yo?.nombre || "";
   if ((!yo || !yo.aprobado) && localStorage.getItem("ig_codigo_inv")) {
     const r = await sb.rpc("ig_registrarme", { p_nombre: nombrePend || session.user.email.split("@")[0], p_codigo: localStorage.getItem("ig_codigo_inv") });
@@ -172,19 +174,21 @@ async function arrancar() {
   $("#quien").innerHTML = esc(yo.nombre) + (yo.es_admin ? " · admin" : "");
   suscribir();
   await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
-  volverDondeEstaba();
-  pintar();
+  const altura = volverDondeEstaba();
+  await pintar();
+  if (altura) scrollTo(0, altura);
   felicitar();
 }
 
 /* ---------- Botón «Actualizar» (actualizar.js) ---------- */
-// Al cargar una versión nueva, vuelve a la misma pestaña y semana
-window.addEventListener("ig:antes-de-actualizar", () => sessionStorage.setItem("ig_volver", JSON.stringify({ tab: S.tab, fecha: S.fecha })));
+// Al cargar una versión nueva, vuelve a la misma pestaña, semana y altura
+window.addEventListener("ig:antes-de-actualizar", () => sessionStorage.setItem("ig_volver", JSON.stringify({ tab: S.tab, fecha: S.fecha, y: scrollY })));
 function volverDondeEstaba() {
-  const v = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); if (!v) return;
+  const v = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); if (!v) return 0;
   sessionStorage.removeItem("ig_volver");
-  Object.assign(S, v);
+  Object.assign(S, { tab: v.tab, fecha: v.fecha });
   marcarTab();
+  return v.y;
 }
 // Cambios de otros voluntarios que esta pantalla aún no tiene (con el móvil dormido se pierde el tiempo real)
 window.IG_DATOS = {
