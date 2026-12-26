@@ -353,11 +353,13 @@ async function pintarAvisos() {
 
 async function cargar() {
   if (!codigo) return pedirCodigo();
+  // Antes de esperar al servidor: Android mira el manifest una sola vez, al acabar de cargar la página,
+  // y si aún no está puesto no se entera de que el icono ha cambiado
+  ponerManifest();
   const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
-  if (error || !data) { localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
+  if (error || !data) { document.getElementById("manif").href = "data:application/json,{}"; localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
   localStorage.setItem("ig_codigo", codigo);
   if (new URLSearchParams(location.search).get("c") !== codigo) history.replaceState(null, "", location.pathname + "?c=" + codigo);
-  ponerManifest();
   pintar(data);
 }
 cargar();
