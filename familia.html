@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#ffd60a">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,34 +12,104 @@
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Mi bolsa</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=19">
 <style>
-  .grande{font-size:19px;padding:16px}
-  .resp{font-size:22px;font-weight:800;margin:6px 0 2px}
-  .estado{border-radius:14px;padding:14px;text-align:center;font-weight:700}
-  .estado.si{background:var(--verde-claro);color:var(--verde)}
-  .estado.no{background:var(--rojo-claro);color:var(--rojo)}
-  .estado.pend{background:var(--naranja-claro);color:#8a4d12}
-  .notas textarea{width:100%;border:1px solid var(--linea);border-radius:12px;padding:12px;font-size:16px;resize:vertical;background:#fff}
-  .nota-item{border-top:1px solid var(--linea);padding:9px 0;font-size:15px}
-  .nota-item:first-of-type{border-top:0}
-  .nota-item small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
-  .acceso{grid-template-columns:minmax(0,1fr)}
+  /* Con la familia dentro: el cartel con la pregunta, las bandas y el menú */
+  .portal .portada{padding-top:max(14px,env(safe-area-inset-top))}
+  .portal .marca{justify-content:space-between}
+  .hola{font-size:19px;font-weight:700;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+  .portal .titular{--ancho:.415;margin-top:14px}
+  .cartel{display:flex;flex-direction:column;transition:background .4s}
+  .cartel>img{display:block;height:auto;width:calc(100% + 2*var(--m));margin:4px calc(var(--m)*-1) -6px;mix-blend-mode:multiply;transform-origin:50% 70%}
+  .cartel.si{overflow:hidden}
+  .cartel.si>img{transform:scale(1.12);margin-block:24px 26px}
+  .cartel.no{background:#fff}
+  .cartel.no>img{filter:grayscale(1);opacity:.55}
+  .recien .cartel.si>img{animation:crecer .55s cubic-bezier(.2,1.5,.4,1)}
+  .recien .cartel .titular{animation:gira .4s var(--curva)}
+  @keyframes crecer{from{transform:scale(.86)}}
+  .lugar{position:relative;font-weight:600;font-size:18px;line-height:1.3}
+  .lugar b{font-weight:850}
+  .lugar b::first-letter{text-transform:uppercase}
+  .falta{display:inline-block;background:var(--tinta);color:var(--amarillo);font-weight:800;font-stretch:88%;padding:4px 9px;margin-bottom:8px}
+  .falta.hoy{background:var(--rojo);color:#fff}
+  .cambio{display:block;margin-top:5px;color:#a91c08;font-weight:800}
+  .estado{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:19px;font-weight:800;line-height:1.2}
+  .estado>.ico{width:28px;height:28px;stroke-width:3.6}
+  .portada>.respuesta:last-child{margin-bottom:0}
+  .respuesta{display:grid;grid-template-columns:1.5fr 1fr;margin:16px calc(var(--m)*-1) 0;border-top:var(--raya)}
+  .respuesta button{border:0;min-height:108px;padding:0 8px;background:#fff;font-size:66px;font-weight:900;font-stretch:80%;line-height:1;cursor:pointer}
+  .respuesta .fuerte{background:var(--tinta);color:var(--amarillo)}
+  .respuesta button:active{background:var(--rojo);color:#fff}
+  .respuesta button:disabled{opacity:.6}
+  .respuesta.una{grid-template-columns:1fr}
+  .respuesta.una button{min-height:74px;font-size:24px;font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+  .portal .panel{padding-bottom:68px;min-height:0}
+  .portal .panel>*{margin-block:0}
+  .bloque-c{margin-inline:calc(var(--m)*-1)!important;padding:28px var(--m) 32px;border-bottom:var(--raya);font-size:18px;font-weight:600}
+  .bloque-c small{display:block;font-size:16px;font-weight:700}
+  .bloque-c h2{font-size:43px;font-weight:900;font-stretch:70%;line-height:.95;letter-spacing:-.01em;margin:6px 0 10px;overflow-wrap:anywhere;text-wrap:balance}
+  .rojo-c{background:var(--rojo);color:#fff}
+  .negro-c{background:var(--tinta);color:var(--amarillo)}
+  .negro-c.largo h2{font-size:31px;line-height:1.02;font-stretch:76%;font-weight:850}
+  .amarillo-c{background:var(--amarillo)}
+  .rojo-c :focus-visible,.negro-c :focus-visible{outline-color:#fff}
+  .portal .panel .card{margin-inline:calc(var(--m)*-1);border-width:0 0 3px;padding:26px var(--m) 28px;margin-top:0}
+  .portal .card.fiesta{border-width:0 0 3px;padding-top:env(safe-area-inset-top)!important}
+  .portal .card .btn{margin-top:16px}
+  .cumple{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:2px solid var(--tinta)}
+  .cumple time{flex:none;width:58px;text-align:center;font-size:15px;font-weight:700;line-height:1}
+  .cumple time b{display:block;font-size:40px;font-weight:900;font-stretch:76%;line-height:.9}
+  .cumple>div{min-width:0;overflow-wrap:anywhere;font-size:24px;font-weight:850;font-stretch:78%;line-height:1.1}
+  .entradilla{font-size:18px;font-weight:650;line-height:1.3;margin-top:14px}
+  .contacto{border:var(--raya);border-top:0;padding:11px 12px;font-weight:600;line-height:1.3}
+  /* Notas: una conversación con el equipo */
+  .portal .charla{padding:22px 0}
+  .portal .charla>*+*{margin-top:12px}
+  .globo{max-width:88%;width:fit-content;border:var(--raya);padding:12px 14px;font-weight:550;overflow-wrap:anywhere}
+  .globo.mio{margin-left:auto;background:var(--amarillo)}
+  .globo small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+  .globo small .ico{width:18px;height:18px;margin-right:4px}
+  .redactar{margin-bottom:26px!important}
+  .redactar textarea{display:block;width:100%;border:var(--raya);padding:13px 14px;font-size:18px;font-weight:550;resize:vertical;background:#fff;margin-top:8px}
+  .redactar .btn{margin-top:10px;min-height:66px;font-size:22px}
+  .pasos{margin:0;padding-left:22px;line-height:1.6}
+  details summary{display:flex;align-items:center;gap:13px;cursor:pointer;font-weight:850;font-stretch:78%;font-size:24px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary>.ico:last-child{margin-left:auto;transition:transform .2s}
+  details[open] summary>.ico:last-child{transform:rotate(180deg)}
+  details .pila{margin-top:16px;font-size:16px}
+  .grande{font-size:22px;min-height:66px}
+  .buscar.grande{font-size:28px;text-align:center}
+  .portal .tabs{--n:3}
+  .portal .tabs button{font-size:15px}
+  @media(min-width:900px){
+    .portal>section{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1fr);align-items:start}
+    .portal .portada{--m:40px;position:sticky;top:0;height:calc(100dvh - 68px);display:flex;flex-direction:column;overflow:hidden auto;border-right:var(--raya)}
+    .portal .portada{grid-area:1/1/span 2}
+    .portal .card.fiesta.fiesta{grid-area:1/2;padding-inline:40px}
+    .portal .card.fiesta.fiesta .fi-banderines{width:calc(100% + 80px);margin-inline:-40px}
+    .portal .panel{grid-area:2/2}
+    .portal .portada>*{flex:none}
+    .portal .cartel>img{flex:1 1 0;min-height:120px;object-fit:contain}
+    .portal .panel{--m:40px;border-top:0;min-height:calc(100dvh - 68px);padding-bottom:0;margin-bottom:68px}
+  }
 </style>
 </head>
 <body>
 <section class="acceso">
-  <div class="card pila" id="caja">
-    <img src="icon.svg" class="logo" alt="">
-    <p class="marca">Centro Cristiano Finestrat "Banco de Alimentos"</p>
-    <h1>Reparto de comida</h1>
+  <div class="acc-arte" id="arte"><img src="fotos/cesta.jpg" alt=""></div>
+  <div class="card" id="caja">
+    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub">Cargando…</p>
   </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="fiesta.js"></script>
+<script src="iconos.js?v=19"></script>
+<script src="fiesta.js?v=19"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
 const caja = document.getElementById("caja");
@@ -48,30 +118,36 @@ const fecha = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { wee
 const telHref = () => "tel:" + IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "");
 // Tarjeta visible con la persona a la que llamar para borrar datos (derecho de supresión, RGPD)
 const tarjetaContacto = () => `
-    <div class="card pila" style="margin-top:12px;background:var(--verde-claro);border-color:#c7dfcf;text-align:center">
-      <b>¿Quieres que borremos tus datos?</b>
-      <p class="nota" style="margin:0;color:var(--tinta)">Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>. También para verlos, corregirlos o darte de baja.</p>
-      <a class="btn bloque grande" href="${telHref()}" style="display:block;box-sizing:border-box;text-decoration:none">📞 Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
-      <p class="nota" style="margin:0;color:var(--tinta)">${esc(IG_CONFIG.CONTACTO_TEL)}</p>
+    <div class="card pila">
+      ${cab("phone", "¿Quieres que borremos tus datos?", `Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>, ${esc(IG_CONFIG.CONTACTO_TEL)}. También para verlos, corregirlos o darte de baja.`)}
+      <a class="btn sec bloque" href="${telHref()}">Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
     </div>`;
+const cab = (icono, titulo, nota = "", color = "") => `<div class="cab"><span class="cab-ic ${color}">${ic(icono)}</span><div><b>${titulo}</b>${nota ? `<div class="nota">${nota}</div>` : ""}</div></div>`;
+// Letra de cartel: --l es lo que ocupa la línea más larga, para que siempre quepa a lo ancho (la m es ancha; la i, estrecha)
+const ocupa = (l) => [...l].reduce((n, c) => n + (/[mw]/i.test(c) ? 1.4 : /[il¡!. ]/.test(c) ? 0.6 : 1), 0);
+const titular = (lineas) => `<h1 class="titular" style="--l:${Math.max(...lineas.map(ocupa)).toFixed(1)}">${lineas.map(esc).join("<br>")}</h1>`;
+function toast(t, bien = true) {
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status");
+  el.innerHTML = ic(bien ? "check" : "triangle-alert") + `<span>${esc(t)}</span>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), bien ? 2800 : 5000);
+}
 let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
 
 function pedirCodigo(msg = "") {
+  caja.className = "card"; document.getElementById("arte").hidden = false;
   caja.innerHTML = `
-    <img src="icon.svg" class="logo" alt="">
-    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
-    <h1>Reparto de comida</h1>
+    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
-      <input class="buscar grande" name="c" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.2em;font-weight:700" required>
+      <input class="buscar grande campo-codigo centro" name="c" aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
       <button class="btn bloque grande">Entrar</button>
-      <p class="nota" style="text-align:center;color:var(--rojo)">${esc(msg)}</p>
+      ${msg ? `<p class="centro" role="alert" style="color:var(--rojo);font-weight:650">${esc(msg)}</p>` : ""}
     </form>
-    ${tarjetaContacto()}`;
+    <p class="nota centro">¿Quieres que borremos tus datos? Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b> al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. También para verlos, corregirlos o darte de baja.</p>`;
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
-let aDomicilio = false, pintado = null;
+let aDomicilio = false, pintado = null, vista = "inicio";
 // La nota a medio escribir se guarda en el móvil hasta enviarla: no se pierde al actualizar ni al responder
 const borrador = {
   leer: () => { try { return sessionStorage.getItem("ig_nota") || ""; } catch { return ""; } },
@@ -81,75 +157,109 @@ function pintar(d) {
   pintado = JSON.stringify(d);
   aDomicilio = !!d.a_domicilio;
   const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
-  const cuandoEs = rep.cambiado ? "el " + fecha(rep.dia) : "este viernes";
-  const estado = d.recogido
-    ? `<div class="estado si">✓ ${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</div>`
-    : sinReparto || (rep.pasado && d.viene == null) ? ""
-    : d.viene === true ? `<div class="estado si">✓ Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</div>`
-    : d.viene === false ? `<div class="estado no">Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`
-    : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
+  const marca = `<div class="marca"><p class="hola">Hola, ${esc(d.nombre)}</p><img src="icon.svg" alt=""></div>`;
   const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
+  const dias = Math.round((new Date(rep.dia + "T12:00:00") - new Date(diaMadrid() + "T12:00:00")) / 864e5);
+  const falta = rep.pasado || sinReparto || dias < 0 ? "" : dias === 0 ? "Es hoy" : dias === 1 ? "Es mañana" : `Faltan ${dias} días`;
+  const casa = d.a_domicilio, elDia = `el día ${+rep.dia.slice(8)}`;
+  const abierto = !d.recogido && !sinReparto && !rep.pasado; // todavía se puede responder
+  // Lo que grita el cartel, según cómo esté la semana
+  const grito = d.recogido ? ["¡Que la", "disfrutéis!"]
+    : sinReparto ? ["Esta semana", "no hay", "reparto"]
+    : rep.pasado ? ["El reparto", "ya fue", elDia]
+    : d.viene === true ? (casa ? ["Te llevamos", "tu bolsa"] : ["Te espera", "tu bolsa"])
+    : d.viene === false ? ["Otra semana", "será"]
+    : casa ? ["¿Te llevamos", "la bolsa", elDia + "?"] : ["¿Vienes", elDia + "?"];
+  const estado = d.recogido ? ["package-check", casa ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"]
+    : sinReparto || d.viene == null ? null
+    : d.viene ? ["check", casa ? "Apuntado: te llevamos la bolsa a casa" : "Apuntado: vienes a recoger tu bolsa"]
+    : ["x", `Has avisado de que esta semana no ${casa ? "la necesitas" : "vienes"}`];
+  const boton = (v, texto, fuerte) => `<button class="${fuerte ? "fuerte" : ""}" data-v="${+v}"${d.viene == null ? ` aria-label="${v ? `Sí, ${casa ? "la necesito" : "voy"}` : "Esta semana no"}"` : ""}>${texto}</button>`;
+  const respuesta = !abierto ? ""
+    : d.viene == null ? `<div class="respuesta">${boton(true, "Sí", true)}${boton(false, "No")}</div>`
+    : `<div class="respuesta una">${d.viene ? boton(false, casa ? "Al final no la necesito" : "Al final no puedo") : boton(true, casa ? "Al final sí la necesito" : "Al final sí voy", true)}</div>`;
+  const notas = [...(d.notas || [])].reverse();
+  document.getElementById("arte").hidden = true;
+  caja.className = "portal";
   caja.innerHTML = `
-    <img src="icon.svg" class="logo" alt="">
-    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
-    <p class="sub" style="margin:0">Hola,</p>
-    <h1 style="margin-bottom:8px">${esc(d.nombre)}</h1>
-    ${(d.anuncios || []).map((a) => `<div class="card" style="background:#fff4e5;border-color:#f0c58a;text-align:left">
-      <div class="nota" style="font-weight:700;color:#8a4d12">📢 AVISO DEL EQUIPO · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
-      <p style="margin:6px 0 2px;font-weight:800;font-size:18px">${esc(a.titulo)}</p>
-      <p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45">${esc(a.texto)}</p>
-    </div>`).join("")}
-    ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>🎉 ¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
-    ${proximos.length ? `<div class="card" style="background:#fdeef3;border-color:#efc4d3;text-align:left">
-      <div class="nota" style="font-weight:700;color:#8a2f50">🎂 PRÓXIMOS CUMPLEAÑOS</div>
-      ${proximos.map((c) => `<div style="margin-top:6px;font-size:16px;overflow-wrap:anywhere"><b>${esc(c.nombre)}</b> · ${esc(fecha(c.fecha))}</div>`).join("")}
-    </div>` : ""}
-    ${d.versiculo ? `<div class="card" style="background:#fffaf0;border-color:#ecd9b4;text-align:center">
-      <div class="nota" style="font-weight:700;letter-spacing:.04em">📖 PALABRA DE DIOS DE HOY</div>
-      <p style="margin:8px 0 4px;font-size:17px;line-height:1.5;font-style:italic">«${esc(d.versiculo.texto)}»</p>
-      <div class="nota" style="font-weight:700">${esc(d.versiculo.cita)}</div>
-    </div>` : ""}
-    <div class="card" style="background:var(--crema);text-align:center">
-      <div class="nota">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
-      <div class="resp" style="text-transform:capitalize">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
-      ${rep.cambiado && !sinReparto ? `<div style="font-weight:800;color:#8a4d12">${rep.hora ? `⏰ A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</div>` : ""}
-      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</div>
-    </div>
-    ${estado}
-    <div id="avisos"></div>
-    ${d.recogido || sinReparto || rep.pasado ? "" : `
-      <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>
-      <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
-      <button class="btn sec bloque grande" data-v="0">No, esta semana no</button>`}
-    <div class="card notas pila" style="margin-top:14px">
-      <b>📝 ¿Algún cambio? Escríbenos</b>
-      <p class="nota" style="margin:0">Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</p>
-      <div class="filtros" style="margin:0">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-      <textarea id="txtNota" rows="3" maxlength="500" data-guardado placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
-      <button class="btn bloque" id="btnNota">Enviar nota</button>
-      ${d.notas && d.notas.length ? `<div><div class="nota" style="font-weight:700;margin-bottom:4px">Tus últimas notas</div>${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "✓ Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
-    </div>
-    <details class="card" style="margin-top:12px;font-size:14px">
-      <summary style="cursor:pointer;font-weight:700">🔒 Tus datos y privacidad</summary>
-      <div class="pila" style="margin-top:8px;color:var(--tinta)">
-        <p style="margin:0"><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
-        <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
-        <p style="margin:0"><b>Para qué:</b> para organizar el reparto de comida de los viernes. Los cumpleaños, solo para felicitaros. No se venden ni se comparten con nadie de fuera.</p>
-        <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
-        <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
-        <p style="margin:0"><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
-        <p class="nota" style="margin:0">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
-        <p class="nota" style="margin:0">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
+    <section data-vista="inicio">
+      ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
+      <div class="portada cartel ${d.recogido || (abierto && d.viene === true) ? "si" : sinReparto || rep.pasado || d.viene === false ? "no" : ""}">${marca}
+        ${titular(grito)}
+        <img src="fotos/cesta.jpg" width="1024" height="677" alt="">
+        <div class="lugar">
+          ${falta ? `<span class="falta ${dias === 0 ? "hoy" : ""}">${falta}</span><br>` : ""}<b>${esc(sinReparto ? "Semana del " + fecha(d.viernes) : fecha(rep.dia))}</b>${rep.hora && !sinReparto ? `, a las ${esc(rep.hora)}` : ""}.
+          ${sinReparto ? "" : casa ? "Te la llevamos a casa." : `Recogida en ${esc(IG_CONFIG.NOMBRE)}.`}
+          ${rep.cambiado && !sinReparto ? `<span class="cambio">Ojo: esta semana cambia el ${rep.dia === d.viernes ? "horario" : "día"}.</span>` : ""}
+          ${estado ? `<div class="estado">${ic(estado[0])}<span>${estado[1]}</span></div>` : ""}
+        </div>
+        ${respuesta}
+      </div>
+      <div class="panel">
+        ${(d.anuncios || []).map((a) => `<div class="bloque-c rojo-c"><small>${ic("megaphone")} Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</small>
+          <h2>${esc(a.titulo)}</h2><p style="white-space:pre-wrap">${esc(a.texto)}</p></div>`).join("")}
+        <div id="avisos"></div>
+        ${d.versiculo ? `<div class="bloque-c negro-c ${d.versiculo.texto.length > 90 ? "largo" : ""}">
+          <small>Palabra de Dios de hoy</small>
+          <h2>«${esc(d.versiculo.texto)}»</h2>
+          <p>${esc(d.versiculo.cita)}</p>
+        </div>` : ""}
+        ${proximos.length ? `<div class="bloque-c amarillo-c"><h2>Próximos cumpleaños</h2>
+          ${proximos.map((c) => { const f = new Date(c.fecha + "T12:00:00"); return `<div class="cumple"><time datetime="${esc(c.fecha)}"><b>${f.getDate()}</b>${f.toLocaleDateString("es-ES", { month: "short" })}</time><div>${esc(c.nombre)}</div></div>`; }).join("")}
+        </div>` : ""}
+      </div>
+    </section>
+    <section data-vista="escribir">
+      <div class="portada">${marca}${titular(["¿Algo ha", "cambiado?"])}<p class="entradilla">Escríbenos. Lo lee el equipo de voluntarios.</p></div>
+      <div class="panel">
+        <div class="charla">
+          <div class="globo">Cuéntanos si ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</div>
+          ${notas.map((n) => `<div class="globo mio nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? ic("check-check") + "Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}
+        </div>
+        <div class="redactar">
+          <div class="filtros libre">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+          <textarea id="txtNota" rows="3" maxlength="500" data-guardado aria-label="Tu nota" placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
+          <button class="btn bloque" id="btnNota">Enviar nota</button>
+        </div>
+      </div>
+    </section>
+    <section data-vista="datos">
+      <div class="portada">${marca}${titular(["Tus datos"])}
+        <ul class="cuentas" style="grid-template-columns:1fr 1fr"><li><b>${d.adultos}</b>adulto${d.adultos === 1 ? "" : "s"} en casa</li><li><b>${d.ninos || 0}</b>niño${d.ninos === 1 ? "" : "s"} en casa</li></ul>
+        ${d.responsable ? `<p class="contacto">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}</div>
+      <div class="panel">
+    <div id="avisosDatos"></div>
+    <details class="card">
+      <summary><span class="cab-ic">${ic("lock")}</span>Privacidad${ic("chevron-down")}</summary>
+      <div class="pila">
+        <p><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
+        <p><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
+        <p><b>Para qué:</b> para organizar el reparto de comida de los viernes. Los cumpleaños, solo para felicitaros. No se venden ni se comparten con nadie de fuera.</p>
+        <p><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
+        <p><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
+        <p><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
+        <p class="nota">La foto de la cesta es de <a href="https://www.flickr.com/photos/tiggsy/6005573866" target="_blank" rel="noopener">Frann Leach</a> (<a href="https://creativecommons.org/licenses/by/2.0/deed.es" target="_blank" rel="noopener">CC BY 2.0</a>), recortada y aclarada.</p>
+        <p class="nota">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
+        <p class="nota">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
       </div>
     </details>
     ${tarjetaContacto()}
-    ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
-    <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
+    <div class="centro"><button class="enlace suave" id="otro">No soy yo / cambiar código</button></div>
+      </div>
+    </section>
+    <nav class="tabs" aria-label="Secciones">${[["inicio", "shopping-bag", "Mi bolsa"], ["escribir", "message-circle", "Escribir"], ["datos", "circle-user-round", "Mis datos"]].map(([v, i, t]) => `<button data-ir="${v}"><span class="ic">${ic(i)}</span>${t}</button>`).join("")}</nav>`;
+  const ir = (v) => {
+    vista = v;
+    caja.querySelectorAll("[data-vista]").forEach((x) => (x.hidden = x.dataset.vista !== v));
+    caja.querySelectorAll("[data-ir]").forEach((b, i) => { const si = b.dataset.ir === v; b.classList.toggle("activo", si); si ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (si) b.parentElement.style.setProperty("--i", i); });
+  };
+  caja.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => { ir(b.dataset.ir); scrollTo(0, 0); }));
+  ir(vista);
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
-    if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
-    pintar(data);
+    if (error) { toast("No se ha podido guardar. Inténtalo otra vez.", false); b.disabled = false; return; }
+    pintar(data); caja.classList.add("recien"); caja.querySelector(".cartel").scrollIntoView({ behavior: "smooth" }); if (data.viene) navigator.vibrate?.(15);
   }));
   fiesta(hoyCumplen);
   pintarAvisos();
@@ -160,12 +270,12 @@ function pintar(d) {
     if (!texto) return document.getElementById("txtNota").focus();
     e.target.disabled = true; e.target.textContent = "Enviando…";
     const { data, error } = await sb.rpc("ig_portal_nota", { p_codigo: codigo, p_texto: texto });
-    if (error) { alert(error.message || "No se ha podido enviar. Inténtalo otra vez."); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
+    if (error) { toast(error.message || "No se ha podido enviar. Inténtalo otra vez.", false); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
     borrador.guardar("");
     pintar(data);
-    const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "Nota enviada ✓ El equipo la verá"; document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
+    toast("Nota enviada. El equipo la verá.");
   };
-  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
+  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; vista = "inicio"; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
 /* ---------- Confeti: salta cada vez que se abre la app el día del cumpleaños ---------- */
@@ -199,33 +309,34 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f6efe2", theme_color: "#2f6b4f", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#ffd60a", theme_color: "#ffd60a", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
 async function miSub() { const r = reg || (await navigator.serviceWorker.ready); return r.pushManager.getSubscription(); }
 
 async function pintarAvisos() {
-  const el = document.getElementById("avisos"); if (!el) return;
-  const caj = (html) => (el.innerHTML = `<div class="card pila" style="margin-top:12px;background:var(--azul-claro);border-color:#c5dcea">${html}</div>`);
+  let el = document.getElementById("avisos"); if (!el) return;
+  const caj = (html) => (el.innerHTML = `<div class="card pila">${html}</div>`);
   if (!pushOK) {
-    if (esIOS && !instalada) return caj(`<b>🔔 Recibe el aviso del reparto</b>
-      <ol style="margin:0;padding-left:20px;line-height:1.6">
-        <li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆️</span> de abajo.</li>
+    if (esIOS && !instalada) return caj(`${cab("bell", "Recibe el aviso del reparto")}
+      <ol class="pasos">
+        <li>Toca el botón <b>Compartir</b> ${ic("share")} de abajo.</li>
         <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
         <li>Abre <b>Mi bolsa</b> desde el icono y pulsa «Activar avisos».</li>
       </ol>`);
-    return caj(`<b>🔔 Avisos</b><p class="nota" style="margin:0">Este navegador no permite avisos. Abre este enlace con Chrome o Safari.</p>`);
+    return caj(`${cab("bell-off", "Avisos", "Este navegador no permite avisos. Abre este enlace con Chrome o Safari.")}`);
   }
-  if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.</p>`);
+  if (Notification.permission === "denied") return caj(`${cab("bell-off", "Avisos bloqueados", "Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.", "naranja")}`);
   let sub = null; try { sub = await miSub(); } catch {}
   if (sub && Notification.permission === "granted") {
-    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">${aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso."}</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
+    el.innerHTML = ""; el = document.getElementById("avisosDatos"); // ya activados: no ocupan sitio en la portada
+    caj(`${cab("bell", "Avisos activados", aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso.")}<button class="enlace suave junto" id="btnBaja">Desactivar avisos</button>`);
     document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
     sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió
     return;
   }
-  caj(`<b>🔔 Que te avisemos</b><p class="nota" style="margin:0">${aDomicilio ? "Te mandamos al móvil los avisos del equipo." : "Te mandamos un aviso al móvil para que nos digas si vienes."} Sin dar tu teléfono.</p><button class="btn bloque grande" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota" style="margin:0">Consejo: ${esIOS ? "toca Compartir ⬆️ y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
+  caj(`${cab("bell", "Que te avisemos", (aDomicilio ? "Te mandamos al móvil los avisos del equipo." : "Te mandamos un aviso al móvil para que nos digas si vienes.") + " Sin dar tu teléfono.")}<button class="btn bloque" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota">Consejo: ${esIOS ? "toca Compartir " + ic("share") + " y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
   document.getElementById("btnAvisos").onclick = async (e) => {
     e.target.disabled = true; e.target.textContent = "Activando…";
     try {
@@ -236,7 +347,7 @@ async function pintarAvisos() {
       const { error } = await sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: s.toJSON() });
       if (error) throw error;
       pintarAvisos();
-    } catch (err) { console.error(err); alert("No se han podido activar los avisos. Inténtalo otra vez."); pintarAvisos(); }
+    } catch (err) { console.error(err); toast("No se han podido activar los avisos. Inténtalo otra vez.", false); pintarAvisos(); }
   };
 }
 

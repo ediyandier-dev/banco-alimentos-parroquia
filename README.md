@@ -6,6 +6,9 @@ App web para organizar el reparto de comida de cada viernes.
 - `familia.html`: portal para que cada familia confirme si viene (con su código personal).
 - `actualizar.js`: botón «Actualizar» en las dos apps. Compara los archivos abiertos con los publicados, sin número de versión que subir. Toda página nueva debe cargarlo al final.
 - `fiesta.js`: tarjeta y confeti del día del cumpleaños, para «Mi bolsa» y la vista previa del panel.
+- `styles.css`: diseño «Cartel» (amarillo, negro y rojo) de las dos apps. La letra es Archivo, y Atkinson Mono en los códigos; van en `fonts/` (licencia OFL).
+- `iconos.js`: iconos (Lucide). Se usan con `ic("nombre")`; no se ponen emojis en la interfaz.
+- `fotos/cesta.jpg`: foto de Frann Leach (https://www.flickr.com/photos/tiggsy/6005573866), CC BY 2.0, recortada y aclarada. La licencia obliga a citar al autor: sale también en «Mi bolsa» → Mis datos → Privacidad.
 - `supabase/schema.sql`: tablas y reglas de seguridad (prefijo `ig_`). Los cambios posteriores están en `supabase/migrations/`.
 
 Los datos de las familias viven en Supabase, nunca en este repositorio.
