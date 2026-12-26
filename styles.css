@@ -23,12 +23,18 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
 .ico{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square;stroke-linejoin:miter;vertical-align:-.27em}
 
 /* Letra de cartel. --l es el largo de la línea más larga: así llena el ancho sin salirse */
-.titular{display:block;font-weight:900;font-stretch:62%;letter-spacing:-.02em;line-height:.84;white-space:nowrap;font-size:min(var(--tope,127px),calc(100cqw/(var(--l)*var(--ancho,.342))));margin-left:-.02em}
+.titular{display:block;font-weight:900;font-stretch:62%;letter-spacing:-.02em;line-height:.92;white-space:nowrap;font-size:min(var(--tope,127px),calc(100cqw/(var(--l)*var(--ancho,.342))));margin-left:-.02em}
 .enorme{display:flex;align-items:flex-end;gap:14px}
 .enorme b{flex:none;font-weight:900;font-stretch:88%;letter-spacing:-.07em;line-height:.76;font-size:min(300px,calc(62cqw/(var(--l)*.55)));color:var(--rojo-cartel);margin-left:-.04em;padding:.05em .04em .04em 0;font-variant-numeric:lining-nums}
 .enorme p{font-size:clamp(23px,7.6cqw,31px);line-height:.98;font-weight:850;font-stretch:80%;letter-spacing:-.01em;padding-bottom:10px}
 /* La caja de estas letras es más alta que su línea: sin esto taparía los botones de al lado */
 .enorme,.titular{pointer-events:none}
+/* Móviles antiguos sin cqw: el tamaño sale del ancho de la pantalla */
+@supports not (width:1cqw){
+  .titular{font-size:min(var(--tope,127px),calc(88vw/(var(--l)*var(--ancho,.342))))}
+  .enorme b{font-size:min(300px,calc(55vw/(var(--l)*.55)))}
+  .enorme p{font-size:clamp(23px,6.8vw,31px)}
+}
 .enorme .gira{animation:gira .45s var(--curva)}
 @keyframes gira{from{transform:translateY(30%) scaleY(.4);opacity:0}}
 
@@ -39,8 +45,10 @@ a{color:inherit;font-weight:700;text-underline-offset:3px}
 .top{padding:12px var(--m) 8px;padding-top:max(12px,env(safe-area-inset-top))}
 .top .fila{display:flex;align-items:center;gap:12px}
 .top .marca{flex:1}
-.top small{font-size:14px;font-weight:600;line-height:1.2;text-align:right}
-.top small span{display:block;font-weight:500}
+.top .marca>div{min-width:0}
+.top .marca h1{font-stretch:92%}
+/* El voluntario va debajo del nombre de la app: al lado, un nombre largo se montaba encima */
+.top small{display:block;font-size:14px;font-weight:500;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 .salir{flex:none;min-width:44px;min-height:44px;background:none;border:0;padding:0;cursor:pointer;font-weight:800;font-size:15px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 #fiestaPanel:not(:empty){padding:6px var(--m) 4px}
 
@@ -182,7 +190,7 @@ article.fila.hecha{background:var(--tinta);color:#fff;border-bottom-color:#55534
 .tag.ninos{background:var(--amarillo)}
 .tag.casa,.tag.ok{background:var(--tinta);color:var(--amarillo)}
 .tag.aviso{background:var(--rojo);border-color:var(--rojo);color:#fff}
-.acciones{display:flex;gap:8px}
+.acciones{display:flex;flex-wrap:wrap;gap:8px}
 .seg{display:flex;flex:none;border:3px solid currentColor}
 .seg button{border:0;background:none;min-height:46px;padding:6px 15px;font-weight:800;font-size:17px;cursor:pointer}
 .seg button+button{border-left:3px solid currentColor}
@@ -312,7 +320,7 @@ body:has(#modal:not(.oculto),.acceso:not(.oculto,:has(.portal))) .toast{bottom:0
 .acc-arte img{display:block;width:100%;height:min(34vh,300px);object-fit:cover;object-position:50% 62%;mix-blend-mode:multiply}
 .acceso>.card{container-type:inline-size;border:0;background:none;padding:10px var(--m) calc(26px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
 .nombre-app small{display:block;font-size:17px;font-weight:700;margin-bottom:8px}
-.nombre-app .titular{white-space:normal;line-height:.86}
+.nombre-app .titular{white-space:normal;line-height:.95}
 .acceso p.sub{font-size:19px;font-weight:700;line-height:1.25;margin:14px 0 18px}
 .acceso>.card .nota{color:var(--tinta)}
 .acceso>.card .btn:active{color:#fff}

@@ -59,7 +59,8 @@ window.IG_FIESTA = (() => {
     .fi-dentro{container-type:inline-size}
     .fi-hoy{font-weight:750;font-size:19px;line-height:1.2;margin-top:4px}
     .fi-nombre{font-weight:900;font-stretch:62%;letter-spacing:-.02em;line-height:.88;white-space:nowrap;font-size:min(128px,calc(100cqw/(var(--l)*.4)));color:var(--amarillo);transform-origin:0 60%;margin-top:4px}
-    .fi-nombre.varios{white-space:normal;font-size:46px;text-wrap:balance;overflow-wrap:anywhere}
+    @supports not (width:1cqw){.fi-nombre{font-size:min(128px,calc(80vw/(var(--l)*.4)))}}
+    .fi-nombre.varios{white-space:normal;font-size:46px;line-height:1;text-wrap:balance;overflow-wrap:anywhere}
     .fi-fila{display:flex;align-items:center;gap:14px;margin-top:4px}
     .fi-pista{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.25}
     .fi-pista b{display:block;font-size:25px;font-weight:850;font-stretch:78%;line-height:1;margin-bottom:5px}
