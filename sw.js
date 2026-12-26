@@ -7,7 +7,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { b: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.t || "Reparto de comida", {
     body: d.b || "Toca para abrir.",
-    icon: "icon.svg", badge: "icon.svg",
+    icon: "icono/familias-192.png", badge: "icono/aviso.png",
     tag: d.tag || "ig", renotify: true,
     data: { url: new URL(d.url || "./familia.html", self.registration.scope).href },
   }));

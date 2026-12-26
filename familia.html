@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Mi bolsa">
 <link rel="manifest" id="manif" href="data:application/json,{}">
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Mi bolsa</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono/familias-180.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=19">
 <style>
@@ -157,7 +157,7 @@ function pintar(d) {
   pintado = JSON.stringify(d);
   aDomicilio = !!d.a_domicilio;
   const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
-  const marca = `<div class="marca"><p class="hola">Hola, ${esc(d.nombre)}</p><img src="icon.svg" alt=""></div>`;
+  const marca = `<div class="marca"><p class="hola">Hola, ${esc(d.nombre)}</p><img src="icon.svg?v=2#svgView(viewBox(60,56,392,392))" alt=""></div>`;
   const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
   const dias = Math.round((new Date(rep.dia + "T12:00:00") - new Date(diaMadrid() + "T12:00:00")) / 864e5);
   const falta = rep.pasado || sinReparto || dias < 0 ? "" : dias === 0 ? "Es hoy" : dias === 1 ? "Es mañana" : `Faltan ${dias} días`;
@@ -309,7 +309,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#ffd60a", theme_color: "#ffd60a", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#ffd60a", theme_color: "#ffd60a", icons: [["192", "192", "any"], ["512", "512", "any"], ["redondo-512", "512", "maskable"]].map(([f, t, purpose]) => ({ src: `${base}icono/familias-${f}.png`, sizes: `${t}x${t}`, type: "image/png", purpose })) };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
