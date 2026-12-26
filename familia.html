@@ -358,12 +358,14 @@ async function cargar() {
     if (v?.escrito) document.querySelector("#f [name=c]").value = v.escrito;
     return;
   }
+  // Antes de esperar al servidor: Android mira el manifest una sola vez, al acabar de cargar la página,
+  // y si aún no está puesto no se entera de que el icono ha cambiado
+  ponerManifest();
   const { data, error } = await sb.rpc("ig_portal_familia", { p_codigo: codigo });
   if (error) return sinConexion();
-  if (!data) { localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
+  if (!data) { document.getElementById("manif").href = "data:application/json,{}"; localStorage.removeItem("ig_codigo"); return pedirCodigo("Ese código no existe. Revísalo con tu persona de contacto."); }
   localStorage.setItem("ig_codigo", codigo);
   if (new URLSearchParams(location.search).get("c") !== codigo) history.replaceState(null, "", location.pathname + "?c=" + codigo);
-  ponerManifest();
   const volver = JSON.parse(sessionStorage.getItem("ig_volver") || "null"); sessionStorage.removeItem("ig_volver");
   if (volver) vista = volver.vista;
   pintar(data);
