@@ -56,7 +56,7 @@
   .amarillo-c{background:var(--amarillo)}
   .rojo-c :focus-visible,.negro-c :focus-visible{outline-color:#fff}
   .portal .panel .card{margin-inline:calc(var(--m)*-1);border-width:0 0 3px;padding:26px var(--m) 28px;margin-top:0}
-  .portal .panel .card.fiesta.fiesta{padding:0 14px 18px}
+  .portal .card.fiesta{border-width:0 0 3px;padding-top:env(safe-area-inset-top)!important}
   .portal .card .btn{margin-top:16px}
   .cumple{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:2px solid var(--tinta)}
   .cumple time{flex:none;width:58px;text-align:center;font-size:15px;font-weight:700;line-height:1}
@@ -87,6 +87,10 @@
   @media(min-width:900px){
     .portal>section{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1fr);align-items:start}
     .portal .portada{--m:40px;position:sticky;top:0;height:calc(100dvh - 68px);display:flex;flex-direction:column;overflow:hidden auto;border-right:var(--raya)}
+    .portal .portada{grid-area:1/1/span 2}
+    .portal .card.fiesta.fiesta{grid-area:1/2;padding-inline:40px}
+    .portal .card.fiesta.fiesta .fi-banderines{width:calc(100% + 80px);margin-inline:-40px}
+    .portal .panel{grid-area:2/2}
     .portal .portada>*{flex:none}
     .portal .cartel>img{flex:1 1 0;min-height:120px;object-fit:contain}
     .portal .panel{--m:40px;border-top:0;min-height:calc(100dvh - 68px);padding-bottom:0;margin-bottom:68px}
@@ -105,7 +109,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="iconos.js?v=19"></script>
-<script src="fiesta.js"></script>
+<script src="fiesta.js?v=19"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
 const caja = document.getElementById("caja");
@@ -179,6 +183,7 @@ function pintar(d) {
   caja.className = "portal";
   caja.innerHTML = `
     <section data-vista="inicio">
+      ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
       <div class="portada cartel ${d.recogido || (abierto && d.viene === true) ? "si" : sinReparto || rep.pasado || d.viene === false ? "no" : ""}">${marca}
         ${titular(grito)}
         <img src="fotos/cesta.jpg" width="1024" height="677" alt="">
@@ -191,7 +196,6 @@ function pintar(d) {
         ${respuesta}
       </div>
       <div class="panel">
-        ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
         ${(d.anuncios || []).map((a) => `<div class="bloque-c rojo-c"><small>${ic("megaphone")} Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</small>
           <h2>${esc(a.titulo)}</h2><p style="white-space:pre-wrap">${esc(a.texto)}</p></div>`).join("")}
         <div id="avisos"></div>
@@ -255,7 +259,7 @@ function pintar(d) {
     b.disabled = true;
     const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
     if (error) { toast("No se ha podido guardar. Inténtalo otra vez.", false); b.disabled = false; return; }
-    pintar(data); caja.classList.add("recien"); scrollTo({ top: 0, behavior: "smooth" }); if (data.viene) navigator.vibrate?.(15);
+    pintar(data); caja.classList.add("recien"); caja.querySelector(".cartel").scrollIntoView({ behavior: "smooth" }); if (data.viene) navigator.vibrate?.(15);
   }));
   fiesta(hoyCumplen);
   pintarAvisos();
