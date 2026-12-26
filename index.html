@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d3f2e">
+<meta name="theme-color" content="#ffd60a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Voluntarios</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
 <!-- ACCESO -->
 <section id="vAcceso" class="acceso oculto">
-  <div class="acc-arte" data-bolsa></div>
+  <div class="acc-arte"><img src="fotos/cesta.jpg" alt=""></div>
   <div class="card">
-    <h1 class="nombre-app">Centro Cristiano Finestrat "Banco de Alimentos"</h1>
+    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub" id="accSub">Acceso para voluntarios</p>
     <form id="fAcceso" class="pila">
       <label class="campo oculto" id="campoCodigo">Código de invitación
@@ -44,9 +44,9 @@
 
 <!-- PENDIENTE -->
 <section id="vPendiente" class="acceso oculto">
-  <div class="acc-arte" data-bolsa></div>
+  <div class="acc-arte"><img src="fotos/cesta.jpg" alt=""></div>
   <div class="card">
-    <h1>Falta tu código</h1>
+    <h1><span class="titular" style="--l:10">Falta<br>tu código</span></h1>
     <p class="sub">Para entrar como voluntario necesitas el código de invitación que te da un administrador desde la app.</p>
     <form id="fCodigo" class="pila">
       <label class="campo">Código de invitación<input name="codigo" required maxlength="6" autocomplete="off" autocapitalize="characters" class="campo-codigo centro"></label>
@@ -83,11 +83,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="iconos.js?v=18"></script>
-<script src="bolsa.js?v=18"></script>
+<script src="iconos.js?v=19"></script>
 <script>document.getElementById("accContacto").innerHTML = `<b>${IG_CONFIG.CONTACTO_NOMBRE}</b> (<a href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${IG_CONFIG.CONTACTO_TEL}</a>)`;</script>
 <script src="fiesta.js"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script src="actualizar.js"></script>
 </body>
 </html>

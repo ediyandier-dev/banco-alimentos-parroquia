@@ -42,7 +42,7 @@ window.IG_FIESTA = (() => {
         <button type="button" class="fi-tarta" aria-label="Soplar las velas">${tarta()}</button>
         <div class="fi-texto">
           <div class="fi-hoy">Hoy es el cumple de</div>
-          <div class="fi-nombre"${lista(nombres).length > 18 ? ` style="font-size:20px"` : ""}>${esc(lista(nombres))}</div>
+          <div class="fi-nombre"${lista(nombres).length > 18 ? ` style="font-size:30px"` : ""}>${esc(lista(nombres))}</div>
           <div class="fi-pista">¡Muchas felicidades!<br>Toca la tarta y sopla las velas.</div>
         </div>
       </div>
@@ -50,18 +50,18 @@ window.IG_FIESTA = (() => {
 
   const css = document.createElement("style");
   css.textContent = `
-    .card.fiesta.fiesta{position:relative;overflow:hidden;padding:0 14px 14px;text-align:left;border-color:#f0c9a0;background:radial-gradient(circle at 22% 70%,#ffe9bd 0,transparent 46%),linear-gradient(160deg,#fff7ea,#fdeaf0)}
+    .card.fiesta.fiesta{position:relative;overflow:hidden;padding:0 14px 14px;text-align:left;background:#fff}
     .fi-banderines{display:block;width:calc(100% + 28px);margin:0 -14px;overflow:visible}
     .fi-banderines path+path{animation:fi-mecer 2.8s ease-in-out var(--r) infinite alternate}
     .fi-fila{display:flex;align-items:center;gap:10px}
     .fi-tarta{flex:none;width:106px;padding:0;border:0;background:none;cursor:pointer;border-radius:16px;transition:transform .15s}
     .fi-tarta svg{display:block;width:100%;overflow:visible}
     .fi-tarta:active{transform:scale(.94)}
-    .fi-tarta:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+    .fi-tarta:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
     .fi-texto{flex:1;min-width:0}
-    .fi-hoy{font-weight:700;color:#8a4d12;font-size:14px}
-    .fi-nombre{font-weight:800;font-size:26px;line-height:1.15;color:#a03457;overflow-wrap:anywhere;text-wrap:balance}
-    .fi-pista{margin-top:5px;font-size:14px;line-height:1.35;color:var(--tinta)}
+    .fi-hoy{font-weight:700;font-size:15px}
+    .fi-nombre{font-weight:900;font-stretch:66%;font-size:46px;line-height:.92;color:var(--rojo);overflow-wrap:anywhere;text-wrap:balance}
+    .fi-pista{margin-top:6px;font-size:15px;line-height:1.35;color:var(--tinta)}
     .fi-llama{animation:fi-arder .9s ease-in-out calc(var(--i)*-.37s) infinite alternate}
     .fi-humo{opacity:0}
     .fi-soplada .fi-llama{animation:none;transform:scale(0) skewX(30deg);opacity:0;transition:transform .22s ease-in calc(var(--i)*.09s),opacity .22s calc(var(--i)*.09s)}

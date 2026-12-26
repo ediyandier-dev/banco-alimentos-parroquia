@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d3f2e">
+<meta name="theme-color" content="#ffd60a">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,100 +12,99 @@
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Mi bolsa</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=19">
 <style>
-  /* Con la familia dentro: portada de color, panel blanco y menú propio */
-  .acceso:has(.portal){display:block;background:var(--papel)}
-  .portal>[hidden]{display:none}
-  .portal .marca{color:#fff}
-  .portal .portada{padding:max(14px,env(safe-area-inset-top)) 20px 56px;position:relative;overflow:hidden}
-  .hola{font-size:18px;color:#cfe2d8;margin-top:22px}
-  .hola b{display:block;color:#fff;font-size:33px;font-weight:800;letter-spacing:-.03em;line-height:1.08;overflow-wrap:anywhere}
-  .portal .portada .hola b{max-width:100%}
-  .escena{display:flex;align-items:flex-end;gap:14px;margin:14px 0 18px}
-  .escena .ilu{flex:none;width:44%;max-width:210px;margin-left:-8px}
-  .escena>div{min-width:0;padding-bottom:12px}
-  .cuenta{display:inline-block;background:rgba(255,255,255,.13);border-radius:99px;padding:5px 13px;font-size:15px;font-weight:650;color:#fff}
-  .cuenta.hoy{background:var(--mango);color:var(--mango-tinta)}
-  .resp{font-size:29px;font-weight:800;line-height:1.06;letter-spacing:-.03em;margin:10px 0 8px;text-wrap:balance}
-  .resp::first-letter{text-transform:uppercase}
-  .linea{display:flex;gap:7px;color:#cfe2d8;font-size:15px;line-height:1.3;margin-top:5px}
-  .linea.cambio{color:#ffd08a;font-weight:700}
-  .estado{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:750;line-height:1.25;margin-bottom:14px}
-  .estado>.ico{width:40px;height:40px;padding:8px;border-radius:50%;stroke-width:3;background:var(--verde-hoja);color:var(--verde-hondo)}
-  .estado.no>.ico{background:#f6b1a6;color:#6d1c13}
-  .recien .estado>.ico{animation:bote .5s var(--curva)}
-  .pregunta-viene{font-weight:750;font-size:21px;line-height:1.25;margin-bottom:14px;text-wrap:balance}
-  .opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .opcion{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:64px;border:0;border-radius:22px;padding:10px;font-size:19px;line-height:1.15;font-weight:750;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);transition:transform .25s var(--rebote)}
-  .opcion:active{transform:scale(.94)}
-  .opcion.llena{background:var(--mango);color:var(--mango-tinta)}
-  .opcion.puesta{box-shadow:inset 0 0 0 2.5px var(--verde-hoja)}
-  .opcion:disabled{opacity:.6}
-  .portal .panel{padding-top:26px}
-  .portal .panel>*+*{margin-top:22px}
-  .portal .card{max-width:none;padding:18px;border-radius:24px;background:var(--crema)}
-  .acceso .portal .card>*{max-width:none;margin-inline:0}
-  .portal .card.fiesta.fiesta{padding:0 14px 14px}
-  .aviso-eq{background:var(--mango);color:var(--mango-tinta);border-radius:24px;padding:18px}
-  .aviso-eq small{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:650}
-  .aviso-eq b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:8px 0 5px}
-  .aviso-eq+.aviso-eq{margin-top:12px}
-  .versiculo{padding:10px 4px}
-  .versiculo p{font-size:27px;font-weight:650;line-height:1.25;letter-spacing:-.02em;text-wrap:balance;margin:8px 0;color:var(--verde-hondo)}
-  .versiculo.largo p{font-size:21px}
-  .tit{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
-  .cumple{display:flex;align-items:center;gap:13px;padding:10px 0;border-bottom:1px solid var(--linea)}
-  .cumple time{flex:none;width:50px;height:54px;border-radius:16px;background:var(--rosa-claro);color:var(--rosa);display:grid;place-content:center;text-align:center;font-size:14px;line-height:1.05}
-  .cumple time b{display:block;font-size:21px}
-  .cumple>div{min-width:0;overflow-wrap:anywhere}
-  .tope{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:22px}
-  .tope+p{color:#cfe2d8;margin-top:8px}
-  /* Notas como una conversación con el equipo */
-  .globo{max-width:86%;width:fit-content;border-radius:22px;padding:12px 16px;background:var(--crema);border-bottom-left-radius:6px;overflow-wrap:anywhere}
-  .globo.mio{margin-left:auto;background:var(--verde-claro);border-radius:22px 22px 6px 22px}
-  .portal .charla>*+*{margin-top:10px}
-  .globo small{display:flex;align-items:center;gap:5px;color:#48594f;font-size:14px;margin-top:4px}
-  .globo small .ico{width:16px;height:16px;color:var(--verde)}
-  .redactar textarea{width:100%;border:1px solid var(--borde);border-radius:20px;padding:14px 16px;font-size:17px;resize:vertical;background:#fff;display:block}
-  .redactar textarea:focus{outline:3px solid rgba(47,138,98,.28);border-color:var(--verde)}
-  .redactar .btn{margin-top:10px;min-height:56px;border-radius:20px}
+  /* Con la familia dentro: el cartel con la pregunta, las bandas y el menú */
+  .portal .portada{padding-top:max(14px,env(safe-area-inset-top))}
+  .portal .marca{justify-content:space-between}
+  .hola{font-size:19px;font-weight:700;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+  .portal .titular{--ancho:.415;margin-top:14px}
+  .cartel{display:flex;flex-direction:column;transition:background .4s}
+  .cartel>img{display:block;height:auto;width:calc(100% + 2*var(--m));margin:4px calc(var(--m)*-1) -6px;mix-blend-mode:multiply;transform-origin:50% 70%}
+  .cartel.si{overflow:hidden}
+  .cartel.si>img{transform:scale(1.12);margin-block:24px 26px}
+  .cartel.no{background:#fff}
+  .cartel.no>img{filter:grayscale(1);opacity:.55}
+  .recien .cartel.si>img{animation:crecer .55s cubic-bezier(.2,1.5,.4,1)}
+  .recien .cartel .titular{animation:gira .4s var(--curva)}
+  @keyframes crecer{from{transform:scale(.86)}}
+  .lugar{position:relative;font-weight:600;font-size:18px;line-height:1.3}
+  .lugar b{font-weight:850}
+  .lugar b::first-letter{text-transform:uppercase}
+  .falta{display:inline-block;background:var(--tinta);color:var(--amarillo);font-weight:800;font-stretch:88%;padding:4px 9px;margin-bottom:8px}
+  .falta.hoy{background:var(--rojo);color:#fff}
+  .cambio{display:block;margin-top:5px;color:#a91c08;font-weight:800}
+  .estado{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:19px;font-weight:800;line-height:1.2}
+  .estado>.ico{width:28px;height:28px;stroke-width:3.6}
+  .portada>.respuesta:last-child{margin-bottom:0}
+  .respuesta{display:grid;grid-template-columns:1.5fr 1fr;margin:16px calc(var(--m)*-1) 0;border-top:var(--raya)}
+  .respuesta button{border:0;min-height:108px;padding:0 8px;background:#fff;font-size:66px;font-weight:900;font-stretch:80%;line-height:1;cursor:pointer}
+  .respuesta .fuerte{background:var(--tinta);color:var(--amarillo)}
+  .respuesta button:active{background:var(--rojo);color:#fff}
+  .respuesta button:disabled{opacity:.6}
+  .respuesta.una{grid-template-columns:1fr}
+  .respuesta.una button{min-height:74px;font-size:24px;font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+  .portal .panel{padding-bottom:68px;min-height:0}
+  .portal .panel>*{margin-block:0}
+  .bloque-c{margin-inline:calc(var(--m)*-1)!important;padding:28px var(--m) 32px;border-bottom:var(--raya);font-size:18px;font-weight:600}
+  .bloque-c small{display:block;font-size:16px;font-weight:700}
+  .bloque-c h2{font-size:43px;font-weight:900;font-stretch:70%;line-height:.95;letter-spacing:-.01em;margin:6px 0 10px;overflow-wrap:anywhere;text-wrap:balance}
+  .rojo-c{background:var(--rojo);color:#fff}
+  .negro-c{background:var(--tinta);color:var(--amarillo)}
+  .negro-c.largo h2{font-size:31px;line-height:1.02;font-stretch:76%;font-weight:850}
+  .amarillo-c{background:var(--amarillo)}
+  .rojo-c :focus-visible,.negro-c :focus-visible{outline-color:#fff}
+  .portal .panel .card{margin-inline:calc(var(--m)*-1);border-width:0 0 3px;padding:26px var(--m) 28px;margin-top:0}
+  .portal .panel .card.fiesta.fiesta{padding:0 14px 18px}
+  .portal .card .btn{margin-top:16px}
+  .cumple{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:2px solid var(--tinta)}
+  .cumple time{flex:none;width:58px;text-align:center;font-size:15px;font-weight:700;line-height:1}
+  .cumple time b{display:block;font-size:40px;font-weight:900;font-stretch:76%;line-height:.9}
+  .cumple>div{min-width:0;overflow-wrap:anywhere;font-size:24px;font-weight:850;font-stretch:78%;line-height:1.1}
+  .entradilla{font-size:18px;font-weight:650;line-height:1.3;margin-top:14px}
+  .contacto{border:var(--raya);border-top:0;padding:11px 12px;font-weight:600;line-height:1.3}
+  /* Notas: una conversación con el equipo */
+  .portal .charla{padding:22px 0}
+  .portal .charla>*+*{margin-top:12px}
+  .globo{max-width:88%;width:fit-content;border:var(--raya);padding:12px 14px;font-weight:550;overflow-wrap:anywhere}
+  .globo.mio{margin-left:auto;background:var(--amarillo)}
+  .globo small{display:block;font-size:14px;font-weight:700;margin-top:6px}
+  .globo small .ico{width:18px;height:18px;margin-right:4px}
+  .redactar{margin-bottom:26px!important}
+  .redactar textarea{display:block;width:100%;border:var(--raya);padding:13px 14px;font-size:18px;font-weight:550;resize:vertical;background:#fff;margin-top:8px}
+  .redactar .btn{margin-top:10px;min-height:66px;font-size:22px}
   .pasos{margin:0;padding-left:22px;line-height:1.6}
-  details summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:750;font-size:18px;list-style:none;border-radius:12px}
+  details summary{display:flex;align-items:center;gap:13px;cursor:pointer;font-weight:850;font-stretch:78%;font-size:24px;list-style:none}
   details summary::-webkit-details-marker{display:none}
   details summary>.ico:last-child{margin-left:auto;transition:transform .2s}
   details[open] summary>.ico:last-child{transform:rotate(180deg)}
   details .pila{margin-top:16px;font-size:16px}
-  .grande{font-size:20px;min-height:60px}
-  .portal .tabs{--n:3;max-width:400px}
+  .grande{font-size:22px;min-height:66px}
+  .buscar.grande{font-size:28px;text-align:center}
+  .portal .tabs{--n:3}
+  .portal .tabs button{font-size:15px}
   @media(min-width:900px){
-    .acceso:has(.portal){background:var(--verde-hondo)}
-    .portal{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1.1fr);min-height:100dvh}
-    .portal>section{display:contents}
-    .portal .portada{padding:36px clamp(28px,4vw,64px);height:100dvh;position:sticky;top:0;display:flex;flex-direction:column}
-    .portal .escena{margin:auto 0 24px}
-    .escena .ilu{max-width:300px}
-    .resp{font-size:40px}
-    .portal .panel{border-radius:40px 0 0 40px;margin:0;padding:48px clamp(28px,5vw,80px) 130px;grid-column:2}
-    .portal .tabs{left:auto;right:calc(26vw - 200px);width:400px}
+    .portal>section{display:grid;grid-template-columns:minmax(420px,1fr) minmax(0,1fr);align-items:start}
+    .portal .portada{--m:40px;position:sticky;top:0;height:calc(100dvh - 68px);display:flex;flex-direction:column;overflow:hidden auto;border-right:var(--raya)}
+    .portal .portada>*{flex:none}
+    .portal .cartel>img{flex:1 1 0;min-height:120px;object-fit:contain}
+    .portal .panel{--m:40px;border-top:0;min-height:calc(100dvh - 68px);padding-bottom:0;margin-bottom:68px}
   }
-  @media(min-width:900px) and (max-height:720px){.portal .portada{padding-block:20px;overflow:auto}.portal .escena{margin:auto 0 12px}.escena .ilu{max-width:170px}}
 </style>
 </head>
 <body>
 <section class="acceso">
-  <div class="acc-arte" id="arte" data-bolsa></div>
-  <div class="card pila" id="caja">
-    <h1>Centro Cristiano Finestrat "Banco de Alimentos"</h1>
+  <div class="acc-arte" id="arte"><img src="fotos/cesta.jpg" alt=""></div>
+  <div class="card" id="caja">
+    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub">Cargando…</p>
   </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="iconos.js?v=18"></script>
-<script src="bolsa.js?v=18"></script>
+<script src="iconos.js?v=19"></script>
 <script src="fiesta.js"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
@@ -120,6 +119,9 @@ const tarjetaContacto = () => `
       <a class="btn sec bloque" href="${telHref()}">Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
     </div>`;
 const cab = (icono, titulo, nota = "", color = "") => `<div class="cab"><span class="cab-ic ${color}">${ic(icono)}</span><div><b>${titulo}</b>${nota ? `<div class="nota">${nota}</div>` : ""}</div></div>`;
+// Letra de cartel: --l es lo que ocupa la línea más larga, para que siempre quepa a lo ancho (la m es ancha; la i, estrecha)
+const ocupa = (l) => [...l].reduce((n, c) => n + (/[mw]/i.test(c) ? 1.4 : /[il¡!. ]/.test(c) ? 0.6 : 1), 0);
+const titular = (lineas) => `<h1 class="titular" style="--l:${Math.max(...lineas.map(ocupa)).toFixed(1)}">${lineas.map(esc).join("<br>")}</h1>`;
 function toast(t, bien = true) {
   const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status");
   el.innerHTML = ic(bien ? "check" : "triangle-alert") + `<span>${esc(t)}</span>`;
@@ -128,9 +130,9 @@ function toast(t, bien = true) {
 let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
 
 function pedirCodigo(msg = "") {
-  caja.className = "card pila"; document.getElementById("arte").hidden = false;
+  caja.className = "card"; document.getElementById("arte").hidden = false;
   caja.innerHTML = `
-    <h1>${esc(IG_CONFIG.NOMBRE)}</h1>
+    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
       <input class="buscar grande campo-codigo centro" name="c" aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
@@ -141,7 +143,7 @@ function pedirCodigo(msg = "") {
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
-let aDomicilio = false, pintado = null, vista = "inicio", bolsaLlena = false;
+let aDomicilio = false, pintado = null, vista = "inicio";
 // La nota a medio escribir se guarda en el móvil hasta enviarla: no se pierde al actualizar ni al responder
 const borrador = {
   leer: () => { try { return sessionStorage.getItem("ig_nota") || ""; } catch { return ""; } },
@@ -151,54 +153,60 @@ function pintar(d) {
   pintado = JSON.stringify(d);
   aDomicilio = !!d.a_domicilio;
   const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
-  const cuandoEs = rep.cambiado ? "el " + fecha(rep.dia) : "este viernes";
-  const estado = d.recogido
-    ? `<div class="estado si">${ic("package-check")}<span>${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</span></div>`
-    : sinReparto || (rep.pasado && d.viene == null) ? ""
-    : d.viene === true ? `<div class="estado si">${ic("check")}<span>Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</span></div>`
-    : d.viene === false ? `<div class="estado no">${ic("x")}<span>Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</span></div>`
-    : ``;
+  const marca = `<div class="marca"><p class="hola">Hola, ${esc(d.nombre)}</p><img src="icon.svg" alt=""></div>`;
   const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
-  const opcion = (v, texto) => `<button class="opcion ${d.viene == null && v ? "llena" : ""} ${d.viene === v ? "puesta" : ""}" data-v="${+v}" aria-pressed="${d.viene === v}">${d.viene === v ? ic("check") : ""}${texto}</button>`;
   const dias = Math.round((new Date(rep.dia + "T12:00:00") - new Date(diaMadrid() + "T12:00:00")) / 864e5);
   const falta = rep.pasado || sinReparto || dias < 0 ? "" : dias === 0 ? "Es hoy" : dias === 1 ? "Es mañana" : `Faltan ${dias} días`;
-  const llena = !!(d.recogido || d.viene), antes = bolsaLlena; bolsaLlena = llena;
-  const marca = `<div class="marca"><img src="icon.svg" alt=""><b>${esc(IG_CONFIG.NOMBRE)}</b></div>`;
+  const casa = d.a_domicilio, elDia = `el día ${+rep.dia.slice(8)}`;
+  const abierto = !d.recogido && !sinReparto && !rep.pasado; // todavía se puede responder
+  // Lo que grita el cartel, según cómo esté la semana
+  const grito = d.recogido ? ["¡Que la", "disfrutéis!"]
+    : sinReparto ? ["Esta semana", "no hay", "reparto"]
+    : rep.pasado ? ["El reparto", "ya fue", elDia]
+    : d.viene === true ? (casa ? ["Te llevamos", "tu bolsa"] : ["Te espera", "tu bolsa"])
+    : d.viene === false ? ["Otra semana", "será"]
+    : casa ? ["¿Te llevamos", "la bolsa", elDia + "?"] : ["¿Vienes", elDia + "?"];
+  const estado = d.recogido ? ["package-check", casa ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"]
+    : sinReparto || d.viene == null ? null
+    : d.viene ? ["check", casa ? "Apuntado: te llevamos la bolsa a casa" : "Apuntado: vienes a recoger tu bolsa"]
+    : ["x", `Has avisado de que esta semana no ${casa ? "la necesitas" : "vienes"}`];
+  const boton = (v, texto, fuerte) => `<button class="${fuerte ? "fuerte" : ""}" data-v="${+v}"${d.viene == null ? ` aria-label="${v ? `Sí, ${casa ? "la necesito" : "voy"}` : "Esta semana no"}"` : ""}>${texto}</button>`;
+  const respuesta = !abierto ? ""
+    : d.viene == null ? `<div class="respuesta">${boton(true, "Sí", true)}${boton(false, "No")}</div>`
+    : `<div class="respuesta una">${d.viene ? boton(false, casa ? "Al final no la necesito" : "Al final no puedo") : boton(true, casa ? "Al final sí la necesito" : "Al final sí voy", true)}</div>`;
   const notas = [...(d.notas || [])].reverse();
   document.getElementById("arte").hidden = true;
   caja.className = "portal";
   caja.innerHTML = `
     <section data-vista="inicio">
-      <div class="portada">${marca}
-        <p class="hola">Hola, <b>${esc(d.nombre)}</b></p>
-        <div class="escena">${IG_BOLSA(antes)}<div>
-          ${falta ? `<span class="cuenta ${dias === 0 ? "hoy" : ""}">${falta}</span>` : rep.pasado ? `<span class="cuenta">El reparto de esta semana fue el</span>` : ""}
-          <div class="resp">${esc(sinReparto ? "Esta semana no hay reparto" : fecha(rep.dia))}</div>
-          ${rep.cambiado && !sinReparto ? `<div class="linea cambio">${ic("clock")}<span>${rep.hora ? `A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</span></div>` : ""}
-          <div class="linea">${ic(d.a_domicilio ? "house" : "map-pin")}<span>${d.a_domicilio ? "Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</span></div>
-        </div></div>
-        ${estado}
-        ${d.recogido || sinReparto || rep.pasado ? "" : `
-        ${d.viene == null ? `<p class="pregunta-viene">${d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>` : ""}
-        <div class="opciones">${opcion(true, `Sí, ${d.a_domicilio ? "la necesito" : "voy"}`)}${opcion(false, "Esta semana no")}</div>`}
+      <div class="portada cartel ${d.recogido || (abierto && d.viene === true) ? "si" : sinReparto || rep.pasado || d.viene === false ? "no" : ""}">${marca}
+        ${titular(grito)}
+        <img src="fotos/cesta.jpg" width="1024" height="677" alt="">
+        <div class="lugar">
+          ${falta ? `<span class="falta ${dias === 0 ? "hoy" : ""}">${falta}</span><br>` : ""}<b>${esc(sinReparto ? "Semana del " + fecha(d.viernes) : fecha(rep.dia))}</b>${rep.hora && !sinReparto ? `, a las ${esc(rep.hora)}` : ""}.
+          ${sinReparto ? "" : casa ? "Te la llevamos a casa." : `Recogida en ${esc(IG_CONFIG.NOMBRE)}.`}
+          ${rep.cambiado && !sinReparto ? `<span class="cambio">Ojo: esta semana cambia el ${rep.dia === d.viernes ? "horario" : "día"}.</span>` : ""}
+          ${estado ? `<div class="estado">${ic(estado[0])}<span>${estado[1]}</span></div>` : ""}
+        </div>
+        ${respuesta}
       </div>
       <div class="panel">
         ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
-        ${(d.anuncios || []).length ? `<div>${d.anuncios.map((a) => `<div class="aviso-eq"><small>${ic("megaphone")}Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</small>
-          <b>${esc(a.titulo)}</b><p style="white-space:pre-wrap">${esc(a.texto)}</p></div>`).join("")}</div>` : ""}
+        ${(d.anuncios || []).map((a) => `<div class="bloque-c rojo-c"><small>${ic("megaphone")} Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</small>
+          <h2>${esc(a.titulo)}</h2><p style="white-space:pre-wrap">${esc(a.texto)}</p></div>`).join("")}
         <div id="avisos"></div>
-        ${d.versiculo ? `<div class="versiculo ${d.versiculo.texto.length > 90 ? "largo" : ""}">
-          <div class="nota">${ic("book-open")} Palabra de Dios de hoy</div>
-          <p>«${esc(d.versiculo.texto)}»</p>
-          <b>${esc(d.versiculo.cita)}</b>
+        ${d.versiculo ? `<div class="bloque-c negro-c ${d.versiculo.texto.length > 90 ? "largo" : ""}">
+          <small>Palabra de Dios de hoy</small>
+          <h2>«${esc(d.versiculo.texto)}»</h2>
+          <p>${esc(d.versiculo.cita)}</p>
         </div>` : ""}
-        ${proximos.length ? `<div><h2 class="tit">Próximos cumpleaños</h2>
-          ${proximos.map((c) => { const f = new Date(c.fecha + "T12:00:00"); return `<div class="cumple"><time datetime="${esc(c.fecha)}"><b>${f.getDate()}</b>${f.toLocaleDateString("es-ES", { month: "short" })}</time><div><b>${esc(c.nombre)}</b><div class="nota">${esc(fecha(c.fecha))}</div></div></div>`; }).join("")}
+        ${proximos.length ? `<div class="bloque-c amarillo-c"><h2>Próximos cumpleaños</h2>
+          ${proximos.map((c) => { const f = new Date(c.fecha + "T12:00:00"); return `<div class="cumple"><time datetime="${esc(c.fecha)}"><b>${f.getDate()}</b>${f.toLocaleDateString("es-ES", { month: "short" })}</time><div>${esc(c.nombre)}</div></div>`; }).join("")}
         </div>` : ""}
       </div>
     </section>
     <section data-vista="escribir">
-      <div class="portada">${marca}<h1 class="tope">¿Algún cambio? Escríbenos</h1><p>Lo lee el equipo de voluntarios.</p></div>
+      <div class="portada">${marca}${titular(["¿Algo ha", "cambiado?"])}<p class="entradilla">Escríbenos. Lo lee el equipo de voluntarios.</p></div>
       <div class="panel">
         <div class="charla">
           <div class="globo">Cuéntanos si ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</div>
@@ -212,7 +220,9 @@ function pintar(d) {
       </div>
     </section>
     <section data-vista="datos">
-      <div class="portada">${marca}<h1 class="tope">Tus datos</h1><p>${d.adultos} adulto${d.adultos === 1 ? "" : "s"}${d.ninos ? ` y ${d.ninos} niño${d.ninos === 1 ? "" : "s"}` : ""} en casa.${d.responsable ? ` Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.` : ""}</p></div>
+      <div class="portada">${marca}${titular(["Tus datos"])}
+        <ul class="cuentas" style="grid-template-columns:1fr 1fr"><li><b>${d.adultos}</b>adulto${d.adultos === 1 ? "" : "s"} en casa</li><li><b>${d.ninos || 0}</b>niño${d.ninos === 1 ? "" : "s"} en casa</li></ul>
+        ${d.responsable ? `<p class="contacto">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}</div>
       <div class="panel">
     <div id="avisosDatos"></div>
     <details class="card">
@@ -224,6 +234,7 @@ function pintar(d) {
         <p><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
         <p><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
         <p><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
+        <p class="nota">La foto de la cesta es de <a href="https://www.flickr.com/photos/tiggsy/6005573866" target="_blank" rel="noopener">Frann Leach</a> (<a href="https://creativecommons.org/licenses/by/2.0/deed.es" target="_blank" rel="noopener">CC BY 2.0</a>), recortada y aclarada.</p>
         <p class="nota">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
         <p class="nota">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
       </div>
@@ -240,13 +251,11 @@ function pintar(d) {
   };
   caja.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => { ir(b.dataset.ir); scrollTo(0, 0); }));
   ir(vista);
-  // La bolsa se llena al decir que sí y se vacía al decir que no
-  if (antes !== llena) requestAnimationFrame(() => requestAnimationFrame(() => caja.querySelector(".ilu")?.classList.toggle("llena", llena)));
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
     if (error) { toast("No se ha podido guardar. Inténtalo otra vez.", false); b.disabled = false; return; }
-    pintar(data); caja.classList.add("recien"); if (data.viene) navigator.vibrate?.(15);
+    pintar(data); caja.classList.add("recien"); scrollTo({ top: 0, behavior: "smooth" }); if (data.viene) navigator.vibrate?.(15);
   }));
   fiesta(hoyCumplen);
   pintarAvisos();
@@ -262,7 +271,7 @@ function pintar(d) {
     pintar(data);
     toast("Nota enviada. El equipo la verá.");
   };
-  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; vista = "inicio"; bolsaLlena = false; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
+  document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; vista = "inicio"; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
 
 /* ---------- Confeti: salta cada vez que se abre la app el día del cumpleaños ---------- */
@@ -296,7 +305,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#0d3f2e", theme_color: "#0d3f2e", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#ffd60a", theme_color: "#ffd60a", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
