@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#f1f5f2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Voluntarios</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 
@@ -22,7 +23,7 @@
     <p class="sub" id="accSub">Acceso para voluntarios</p>
     <form id="fAcceso" class="pila">
       <label class="campo oculto" id="campoCodigo">Código de invitación
-        <input name="codigo" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Te lo da un administrador" style="letter-spacing:.15em;font-weight:700;text-transform:uppercase">
+        <input class="campo-codigo" name="codigo" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Te lo da un administrador">
       </label>
       <label class="campo oculto" id="campoNombre">Tu nombre
         <input name="nombre" autocomplete="name" placeholder="Ej: Roberto">
@@ -34,25 +35,24 @@
         <input name="pass" type="password" required minlength="6" autocomplete="current-password">
       </label>
       <button class="btn bloque" id="btnAcceso">Entrar</button>
-      <p class="nota" id="accMsg" style="text-align:center"></p>
-      <div style="text-align:center"><button type="button" class="enlace" id="btnModo">¿Primera vez? Crear cuenta</button></div>
-      <p class="nota" style="text-align:center;margin:4px 0 0">¿Quieres que borremos tus datos? Llama a <span id="accContacto"></span>.</p>
-      <div style="text-align:center"><button type="button" class="enlace" id="btnOlvide" style="font-weight:500;color:var(--gris)">He olvidado mi contraseña</button></div>
+      <p class="nota centro" id="accMsg" role="status"></p>
+      <div class="centro"><button type="button" class="enlace" id="btnModo">¿Primera vez? Crear cuenta</button><br><button type="button" class="enlace suave" id="btnOlvide">He olvidado mi contraseña</button></div>
+      <p class="nota centro">¿Quieres que borremos tus datos? Llama a <span id="accContacto"></span>.</p>
     </form>
   </div>
 </section>
 
 <!-- PENDIENTE -->
 <section id="vPendiente" class="acceso oculto">
-  <div class="card" style="text-align:center">
+  <div class="card">
     <img src="icon.svg" class="logo" alt="">
     <h1>Falta tu código</h1>
     <p class="sub">Para entrar como voluntario necesitas el código de invitación que te da un administrador desde la app.</p>
-    <form id="fCodigo" class="pila" style="text-align:left">
-      <label class="campo">Código de invitación<input name="codigo" required maxlength="6" autocomplete="off" autocapitalize="characters" style="letter-spacing:.15em;font-weight:700;text-transform:uppercase;text-align:center"></label>
+    <form id="fCodigo" class="pila">
+      <label class="campo">Código de invitación<input name="codigo" required maxlength="6" autocomplete="off" autocapitalize="characters" class="campo-codigo centro"></label>
       <label class="campo">Tu nombre<input name="nombre" required autocomplete="name"></label>
       <button class="btn bloque">Entrar</button>
-      <p class="nota" id="codMsg" style="text-align:center"></p>
+      <p class="nota centro" id="codMsg" role="status"></p>
     </form>
     <button class="btn sec bloque" data-salir style="margin-top:10px">Salir</button>
   </div>
@@ -62,19 +62,19 @@
 <section id="vApp" class="oculto">
   <header class="top">
     <div class="fila">
-      <h1 id="tituloApp">Centro Cristiano Finestrat "Banco de Alimentos"</h1>
+      <div class="marca"><img src="icon.svg" alt=""><h1 id="tituloApp">Centro Cristiano Finestrat "Banco de Alimentos"</h1></div>
       <small id="quien"></small>
-      <button data-salir title="Salir">Salir</button>
+      <button class="salir" data-salir>Salir</button>
     </div>
   </header>
   <div id="fiestaPanel" class="no-print"></div>
-  <main id="contenido"></main>
-  <nav class="tabs">
-    <button data-tab="viernes" class="activo"><span class="ic">🛍️</span>Viernes</button>
-    <button data-tab="reparto"><span class="ic">⚖️</span>Reparto</button>
-    <button data-tab="familias"><span class="ic">👨‍👩‍👧</span>Familias</button>
-    <button data-tab="historial"><span class="ic">📅</span>Historial</button>
-    <button data-tab="equipo"><span class="ic">🙋</span>Equipo</button>
+  <main id="contenido"><div class="hueso" style="height:250px"></div><div class="hueso" style="height:100px"></div><div class="hueso" style="height:150px"></div></main>
+  <nav class="tabs" aria-label="Secciones">
+    <button data-tab="viernes" class="activo" aria-current="page"><span class="ic"><i data-ic="shopping-bag"></i></span>Viernes</button>
+    <button data-tab="reparto"><span class="ic"><i data-ic="scale"></i></span>Reparto</button>
+    <button data-tab="familias"><span class="ic"><i data-ic="users"></i></span>Familias</button>
+    <button data-tab="historial"><span class="ic"><i data-ic="history"></i></span>Historial</button>
+    <button data-tab="equipo"><span class="ic"><i data-ic="user-round-cog"></i></span>Equipo</button>
   </nav>
 </section>
 
@@ -83,9 +83,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="config.js"></script>
+<script src="iconos.js?v=17"></script>
 <script>document.getElementById("accContacto").innerHTML = `<b>${IG_CONFIG.CONTACTO_NOMBRE}</b> (<a href="tel:${IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "")}">${IG_CONFIG.CONTACTO_TEL}</a>)`;</script>
 <script src="fiesta.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script src="actualizar.js"></script>
 </body>
 </html>

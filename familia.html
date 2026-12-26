@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#f1f5f2">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,33 +12,66 @@
 <title>Centro Cristiano Finestrat "Banco de Alimentos" · Mi bolsa</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=17">
 <style>
-  .grande{font-size:19px;padding:16px}
-  .resp{font-size:22px;font-weight:800;margin:6px 0 2px}
-  .estado{border-radius:14px;padding:14px;text-align:center;font-weight:700}
-  .estado.si{background:var(--verde-claro);color:var(--verde)}
-  .estado.no{background:var(--rojo-claro);color:var(--rojo)}
-  .estado.pend{background:var(--naranja-claro);color:#8a4d12}
-  .notas textarea{width:100%;border:1px solid var(--linea);border-radius:12px;padding:12px;font-size:16px;resize:vertical;background:#fff}
-  .nota-item{border-top:1px solid var(--linea);padding:9px 0;font-size:15px}
-  .nota-item:first-of-type{border-top:0}
-  .nota-item small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
-  .acceso{grid-template-columns:minmax(0,1fr)}
+  /* Con la familia dentro, la tarjeta de entrada pasa a ser una columna */
+  .acceso:has(.portal){display:block;background:none;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+  .acceso .portal{max-width:520px;margin:0 auto;padding:0;background:none;box-shadow:none;border-radius:0}
+  .portal .card{max-width:none;padding:18px;border-radius:var(--radio)}
+  .portal .card.fiesta.fiesta{padding:0 14px 14px}
+  .portal>*+*{margin-top:14px}
+  .saludo{padding:12px 4px 2px}
+  .saludo span{color:var(--gris);font-size:18px}
+  .acceso .saludo h1{text-align:left;font-size:31px;margin:0;overflow-wrap:anywhere}
+  .grande{font-size:19px;min-height:58px}
+  .cita{padding:20px 18px 18px;margin-bottom:0}
+  .cita .pre{color:var(--verde-hoja);font-weight:650}
+  .resp{font-size:31px;font-weight:800;line-height:1.12;letter-spacing:-.025em;margin:3px 0 10px;text-wrap:balance}
+  .resp::first-letter{text-transform:uppercase}
+  .cita .linea{display:flex;gap:9px;color:#d5e5dc;font-size:16px}
+  .cita .linea .ico{margin-top:1px}
+  .cita .cambio{color:#ffcf94;font-weight:700;margin-bottom:6px}
+  .estado{display:flex;align-items:center;gap:11px;border-radius:16px;padding:14px;margin-top:18px;font-weight:700;line-height:1.3;background:rgba(255,255,255,.1)}
+  .estado.si{background:var(--verde-hoja);color:var(--verde-hondo)}
+  .estado.pend{background:#ffdfb3;color:#5e3106}
+  .estado.no{background:#ffd9d3;color:#7c2118}
+  .estado .ico{width:26px;height:26px;stroke-width:2.4}
+  .recien .estado .ico{animation:bote .5s var(--curva)}
+  @keyframes bote{0%{transform:scale(0) rotate(-25deg)}60%{transform:scale(1.25)}}
+  .pregunta-viene{font-weight:700;font-size:19px;margin:18px 0 10px}
+  .opcion{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:58px;border:0;border-radius:16px;padding:12px;font-size:19px;font-weight:750;cursor:pointer;color:#fff;background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.42);transition:transform .15s var(--curva),background .15s}
+  .opcion+.opcion{margin-top:10px}
+  .opcion:active{transform:scale(.98)}
+  .opcion.llena{background:#fff;color:var(--verde-hondo);box-shadow:none}
+  .opcion:disabled{opacity:.6}
+  .versiculo{padding:6px 14px;text-align:center}
+  .versiculo .ico{color:var(--verde-2);width:26px;height:26px}
+  .versiculo p{font-size:20px;line-height:1.45;margin:6px 0;text-wrap:balance}
+  .notas textarea{width:100%;border:1px solid var(--borde);border-radius:14px;padding:13px 14px;font-size:17px;resize:vertical;background:#fff;display:block}
+  .nota-item small{display:block;color:var(--gris);font-size:15px;margin-top:2px}
+  .pasos{margin:0;padding-left:22px;line-height:1.6}
+  .fecha-cumple{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+  .fecha-cumple span{color:var(--gris);text-align:right}
+  details summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:750;font-size:18px;list-style:none;border-radius:12px}
+  details summary::-webkit-details-marker{display:none}
+  details summary>.ico:last-child{margin-left:auto;transition:transform .2s;transform:rotate(90deg)}
+  details[open] summary>.ico:last-child{transform:rotate(-90deg)}
+  details .pila{margin-top:16px;font-size:16px}
 </style>
 </head>
 <body>
 <section class="acceso">
   <div class="card pila" id="caja">
     <img src="icon.svg" class="logo" alt="">
-    <p class="marca">Centro Cristiano Finestrat "Banco de Alimentos"</p>
-    <h1>Reparto de comida</h1>
+    <h1>Centro Cristiano Finestrat "Banco de Alimentos"</h1>
     <p class="sub">Cargando…</p>
   </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="iconos.js?v=17"></script>
 <script src="fiesta.js"></script>
 <script>
 const sb = supabase.createClient(IG_CONFIG.SUPABASE_URL, IG_CONFIG.SUPABASE_KEY);
@@ -48,26 +81,30 @@ const fecha = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { wee
 const telHref = () => "tel:" + IG_CONFIG.CONTACTO_TEL.replace(/\s/g, "");
 // Tarjeta visible con la persona a la que llamar para borrar datos (derecho de supresión, RGPD)
 const tarjetaContacto = () => `
-    <div class="card pila" style="margin-top:12px;background:var(--verde-claro);border-color:#c7dfcf;text-align:center">
-      <b>¿Quieres que borremos tus datos?</b>
-      <p class="nota" style="margin:0;color:var(--tinta)">Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>. También para verlos, corregirlos o darte de baja.</p>
-      <a class="btn bloque grande" href="${telHref()}" style="display:block;box-sizing:border-box;text-decoration:none">📞 Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
-      <p class="nota" style="margin:0;color:var(--tinta)">${esc(IG_CONFIG.CONTACTO_TEL)}</p>
+    <div class="card pila">
+      ${cab("phone", "¿Quieres que borremos tus datos?", `Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b>, ${esc(IG_CONFIG.CONTACTO_TEL)}. También para verlos, corregirlos o darte de baja.`)}
+      <a class="btn sec bloque" href="${telHref()}">Llamar a ${esc(IG_CONFIG.CONTACTO_NOMBRE)}</a>
     </div>`;
+const cab = (icono, titulo, nota = "", color = "") => `<div class="cab"><span class="cab-ic ${color}">${ic(icono)}</span><div><b>${titulo}</b>${nota ? `<div class="nota">${nota}</div>` : ""}</div></div>`;
+function toast(t, bien = true) {
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status");
+  el.innerHTML = ic(bien ? "check" : "triangle-alert") + `<span>${esc(t)}</span>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), bien ? 2800 : 5000);
+}
 let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getItem("ig_codigo") || "").toUpperCase();
 
 function pedirCodigo(msg = "") {
+  caja.className = "card pila";
   caja.innerHTML = `
     <img src="icon.svg" class="logo" alt="">
-    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
-    <h1>Reparto de comida</h1>
+    <h1>${esc(IG_CONFIG.NOMBRE)}</h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
-      <input class="buscar grande" name="c" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" style="text-align:center;letter-spacing:.2em;font-weight:700" required>
+      <input class="buscar grande campo-codigo centro" name="c" aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
       <button class="btn bloque grande">Entrar</button>
-      <p class="nota" style="text-align:center;color:var(--rojo)">${esc(msg)}</p>
+      ${msg ? `<p class="centro" role="alert" style="color:var(--rojo);font-weight:650">${esc(msg)}</p>` : ""}
     </form>
-    ${tarjetaContacto()}`;
+    <p class="nota centro">¿Quieres que borremos tus datos? Llama a <b>${esc(IG_CONFIG.CONTACTO_NOMBRE)}</b> al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. También para verlos, corregirlos o darte de baja.</p>`;
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); codigo = new FormData(e.target).get("c").trim().toUpperCase(); cargar(); };
 }
 
@@ -83,73 +120,72 @@ function pintar(d) {
   const rep = d.reparto || { dia: d.viernes }, sinReparto = !!rep.suspendido;
   const cuandoEs = rep.cambiado ? "el " + fecha(rep.dia) : "este viernes";
   const estado = d.recogido
-    ? `<div class="estado si">✓ ${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</div>`
+    ? `<div class="estado si">${ic("package-check")}<span>${d.a_domicilio ? "Ya te hemos llevado la bolsa" : "Ya has recogido tu bolsa"}. ¡Que la disfrutéis!</span></div>`
     : sinReparto || (rep.pasado && d.viene == null) ? ""
-    : d.viene === true ? `<div class="estado si">✓ Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</div>`
-    : d.viene === false ? `<div class="estado no">Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`
-    : `<div class="estado pend">Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</div>`;
+    : d.viene === true ? `<div class="estado si">${ic("check")}<span>Apuntado: ${d.a_domicilio ? "te llevamos la bolsa a casa" : "vienes a recoger tu bolsa"}</span></div>`
+    : d.viene === false ? `<div class="estado no">${ic("x")}<span>Has avisado de que esta semana no ${d.a_domicilio ? "la necesitas" : "vienes"}</span></div>`
+    : `<div class="estado pend">${ic("clock")}<span>Todavía no nos has dicho si ${d.a_domicilio ? "la necesitas" : "vienes"}</span></div>`;
   const hoyCumplen = (d.cumples || []).filter((c) => c.hoy), proximos = (d.cumples || []).filter((c) => !c.hoy);
+  const opcion = (v, texto) => `<button class="opcion ${d.viene === v || (v && d.viene == null) ? "llena" : ""}" data-v="${+v}" aria-pressed="${d.viene === v}">${d.viene === v ? ic("check") : ""}${texto}</button>`;
+  caja.className = "portal";
   caja.innerHTML = `
-    <img src="icon.svg" class="logo" alt="">
-    <p class="marca">${esc(IG_CONFIG.NOMBRE)}</p>
-    <p class="sub" style="margin:0">Hola,</p>
-    <h1 style="margin-bottom:8px">${esc(d.nombre)}</h1>
-    ${(d.anuncios || []).map((a) => `<div class="card" style="background:#fff4e5;border-color:#f0c58a;text-align:left">
-      <div class="nota" style="font-weight:700;color:#8a4d12">📢 AVISO DEL EQUIPO · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</div>
-      <p style="margin:6px 0 2px;font-weight:800;font-size:18px">${esc(a.titulo)}</p>
-      <p style="margin:0;white-space:pre-wrap;font-size:16px;line-height:1.45">${esc(a.texto)}</p>
+    <div class="marca"><img src="icon.svg" alt=""><b>${esc(IG_CONFIG.NOMBRE)}</b></div>
+    <div class="saludo"><span>Hola,</span><h1>${esc(d.nombre)}</h1></div>
+    ${(d.anuncios || []).map((a) => `<div class="card pila">
+      ${cab("megaphone", esc(a.titulo), `Aviso del equipo · ${new Date(a.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`, "naranja")}
+      <p style="white-space:pre-wrap">${esc(a.texto)}</p>
     </div>`).join("")}
-    ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>🎉 ¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
-    ${proximos.length ? `<div class="card" style="background:#fdeef3;border-color:#efc4d3;text-align:left">
-      <div class="nota" style="font-weight:700;color:#8a2f50">🎂 PRÓXIMOS CUMPLEAÑOS</div>
-      ${proximos.map((c) => `<div style="margin-top:6px;font-size:16px;overflow-wrap:anywhere"><b>${esc(c.nombre)}</b> · ${esc(fecha(c.fecha))}</div>`).join("")}
-    </div>` : ""}
-    ${d.versiculo ? `<div class="card" style="background:#fffaf0;border-color:#ecd9b4;text-align:center">
-      <div class="nota" style="font-weight:700;letter-spacing:.04em">📖 PALABRA DE DIOS DE HOY</div>
-      <p style="margin:8px 0 4px;font-size:17px;line-height:1.5;font-style:italic">«${esc(d.versiculo.texto)}»</p>
-      <div class="nota" style="font-weight:700">${esc(d.versiculo.cita)}</div>
-    </div>` : ""}
-    <div class="card" style="background:var(--crema);text-align:center">
-      <div class="nota">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
-      <div class="resp" style="text-transform:capitalize">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
-      ${rep.cambiado && !sinReparto ? `<div style="font-weight:800;color:#8a4d12">${rep.hora ? `⏰ A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</div>` : ""}
-      <div class="nota">${d.a_domicilio ? "🏠 Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</div>
-    </div>
-    ${estado}
+    ${hoyCumplen.length ? (window.IG_FIESTA ? IG_FIESTA.tarjeta(hoyCumplen.map((c) => c.nombre)) : `<div class="card"><b>¡Hoy es el cumple de ${esc(hoyCumplen.map((c) => c.nombre).join(", "))}! Felicidades</b></div>`) : ""}
+    <section class="portada cita">
+      <div class="pre">${rep.pasado ? "El reparto de esta semana fue el" : "Próximo reparto"}</div>
+      <div class="resp">${esc(sinReparto ? "Esta semana no hay" : fecha(rep.dia))}</div>
+      ${rep.cambiado && !sinReparto ? `<div class="linea cambio">${ic("clock")}<span>${rep.hora ? `A las ${esc(rep.hora)} · ` : ""}Cambio de esta semana</span></div>` : ""}
+      <div class="linea">${ic(d.a_domicilio ? "house" : "map-pin")}<span>${d.a_domicilio ? "Te la llevamos a casa" : "Recogida en " + esc(IG_CONFIG.NOMBRE)}</span></div>
+      ${estado}
+      ${d.recogido || sinReparto || rep.pasado ? "" : `
+      <p class="pregunta-viene">${d.viene != null ? "¿Cambias de idea? Tócalo aquí" : d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>
+      ${opcion(true, `Sí, ${d.a_domicilio ? "la necesito" : "voy"}`)}
+      ${opcion(false, "No, esta semana no")}`}
+    </section>
     <div id="avisos"></div>
-    ${d.recogido || sinReparto || rep.pasado ? "" : `
-      <p style="text-align:center;font-weight:700;margin:14px 0 4px">${d.a_domicilio ? `¿Necesitas la bolsa ${cuandoEs}?` : `¿Vienes a recoger tu bolsa ${cuandoEs}?`}</p>
-      <button class="btn bloque grande" data-v="1">Sí, ${d.a_domicilio ? "la necesito" : "voy"}</button>
-      <button class="btn sec bloque grande" data-v="0">No, esta semana no</button>`}
-    <div class="card notas pila" style="margin-top:14px">
-      <b>📝 ¿Algún cambio? Escríbenos</b>
-      <p class="nota" style="margin:0">Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).</p>
-      <div class="filtros" style="margin:0">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-      <textarea id="txtNota" rows="3" maxlength="500" data-guardado placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
+    ${d.versiculo ? `<section class="versiculo">
+      ${ic("book-open")}
+      <div class="nota">Palabra de Dios de hoy</div>
+      <p>«${esc(d.versiculo.texto)}»</p>
+      <b>${esc(d.versiculo.cita)}</b>
+    </section>` : ""}
+    ${proximos.length ? `<div class="card pila">
+      ${cab("cake", "Próximos cumpleaños", "", "rosa")}
+      <div class="linea-lista">${proximos.map((c) => `<div class="fecha-cumple"><b>${esc(c.nombre)}</b><span>${esc(fecha(c.fecha))}</span></div>`).join("")}</div>
+    </div>` : ""}
+    <div class="card notas pila">
+      ${cab("notebook-pen", "¿Algún cambio? Escríbenos", "Por ejemplo: ha nacido un bebé, os habéis mudado, ha cambiado vuestro teléfono o necesitáis algo especial (sin gluten, sin lactosa…).")}
+      <div class="filtros libre">${["Ha nacido un bebé", "Nos hemos mudado", "Nuevo teléfono", "Somos menos en casa", "Somos más en casa", "Necesito comida especial"].map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <textarea id="txtNota" rows="3" maxlength="500" data-guardado aria-label="Tu nota" placeholder="Escribe aquí tu nota…">${esc(borrador.leer())}</textarea>
       <button class="btn bloque" id="btnNota">Enviar nota</button>
-      ${d.notas && d.notas.length ? `<div><div class="nota" style="font-weight:700;margin-bottom:4px">Tus últimas notas</div>${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "✓ Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
+      ${d.notas && d.notas.length ? `<h3 class="sub-sec">Tus últimas notas</h3><div class="linea-lista">${d.notas.map((n) => `<div class="nota-item">${esc(n.texto)}<small>${new Date(n.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${n.leida ? "Leída por el equipo" : "Pendiente de leer"}</small></div>`).join("")}</div>` : ""}
     </div>
-    <details class="card" style="margin-top:12px;font-size:14px">
-      <summary style="cursor:pointer;font-weight:700">🔒 Tus datos y privacidad</summary>
-      <div class="pila" style="margin-top:8px;color:var(--tinta)">
-        <p style="margin:0"><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
-        <p style="margin:0"><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
-        <p style="margin:0"><b>Para qué:</b> para organizar el reparto de comida de los viernes. Los cumpleaños, solo para felicitaros. No se venden ni se comparten con nadie de fuera.</p>
-        <p style="margin:0"><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
-        <p style="margin:0"><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
-        <p style="margin:0"><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
-        <p class="nota" style="margin:0">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
-        <p class="nota" style="margin:0">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
+    <details class="card">
+      <summary><span class="cab-ic">${ic("lock")}</span>Tus datos y privacidad${ic("chevron-right")}</summary>
+      <div class="pila">
+        <p><b>Quién guarda tus datos:</b> ${esc(IG_CONFIG.ENTIDAD)}.</p>
+        <p><b>Qué datos:</b> el nombre de tu familia, cuántos adultos y niños sois, si te llevamos la comida a casa (y la dirección), si vienes cada viernes y las notas que nos escribes. Si nos dices que sí, también el nombre y el día y mes de tu cumpleaños, sin apellidos ni edad.</p>
+        <p><b>Para qué:</b> para organizar el reparto de comida de los viernes. Los cumpleaños, solo para felicitaros. No se venden ni se comparten con nadie de fuera.</p>
+        <p><b>Quién los ve:</b> solo los voluntarios del reparto, con usuario y contraseña. Los próximos cumpleaños los ven también las demás familias en esta app. Si no quieres salir, dínoslo y lo quitamos.</p>
+        <p><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos, o darte de baja, cuando quieras.</p>
+        <p><b>Para borrar tus datos (derecho de supresión):</b> llama a ${esc(IG_CONFIG.CONTACTO_NOMBRE)} al <a href="${telHref()}">${esc(IG_CONFIG.CONTACTO_TEL)}</a>. Los borramos de la app y te avisamos cuando esté hecho.</p>
+        <p class="nota">Los versículos son de la Biblia Reina-Valera 1909 (dominio público), con ortografía actualizada.</p>
+        <p class="nota">Si usas los avisos, tu móvil guarda un permiso para recibirlos. Puedes desactivarlos aquí mismo cuando quieras.</p>
       </div>
     </details>
     ${tarjetaContacto()}
-    ${d.responsable ? `<p class="nota" style="text-align:center">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
-    <div style="text-align:center"><button class="enlace" id="otro">No soy yo / cambiar código</button></div>`;
+    ${d.responsable ? `<p class="nota centro">Tu persona de contacto es <b>${esc(d.responsable)}</b>. Si cambia algo en tu familia, díselo.</p>` : ""}
+    <div class="centro"><button class="enlace suave" id="otro">No soy yo / cambiar código</button></div>`;
   caja.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const { data, error } = await sb.rpc("ig_portal_confirmar", { p_codigo: codigo, p_viene: b.dataset.v === "1" });
-    if (error) { alert("No se ha podido guardar. Inténtalo otra vez."); b.disabled = false; return; }
-    pintar(data);
+    if (error) { toast("No se ha podido guardar. Inténtalo otra vez.", false); b.disabled = false; return; }
+    pintar(data); caja.classList.add("recien");
   }));
   fiesta(hoyCumplen);
   pintarAvisos();
@@ -160,10 +196,10 @@ function pintar(d) {
     if (!texto) return document.getElementById("txtNota").focus();
     e.target.disabled = true; e.target.textContent = "Enviando…";
     const { data, error } = await sb.rpc("ig_portal_nota", { p_codigo: codigo, p_texto: texto });
-    if (error) { alert(error.message || "No se ha podido enviar. Inténtalo otra vez."); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
+    if (error) { toast(error.message || "No se ha podido enviar. Inténtalo otra vez.", false); e.target.disabled = false; e.target.textContent = "Enviar nota"; return; }
     borrador.guardar("");
     pintar(data);
-    const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "Nota enviada ✓ El equipo la verá"; document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
+    toast("Nota enviada. El equipo la verá.");
   };
   document.getElementById("otro").onclick = () => { localStorage.removeItem("ig_codigo"); borrador.guardar(""); pintado = null; codigo = ""; history.replaceState(null, "", location.pathname); pedirCodigo(); };
 }
@@ -199,7 +235,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then
 
 function ponerManifest() {
   const base = new URL(".", location.href).href;
-  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f6efe2", theme_color: "#2f6b4f", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
+  const m = { name: "Mi bolsa · " + IG_CONFIG.NOMBRE, short_name: "Mi bolsa", start_url: base + "familia.html?c=" + codigo, scope: base, display: "standalone", background_color: "#f1f5f2", theme_color: "#f1f5f2", icons: [{ src: base + "icon.svg", sizes: "any", type: "image/svg+xml" }] };
   document.getElementById("manif").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
 }
 function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
@@ -207,25 +243,25 @@ async function miSub() { const r = reg || (await navigator.serviceWorker.ready);
 
 async function pintarAvisos() {
   const el = document.getElementById("avisos"); if (!el) return;
-  const caj = (html) => (el.innerHTML = `<div class="card pila" style="margin-top:12px;background:var(--azul-claro);border-color:#c5dcea">${html}</div>`);
+  const caj = (html) => (el.innerHTML = `<div class="card pila">${html}</div>`);
   if (!pushOK) {
-    if (esIOS && !instalada) return caj(`<b>🔔 Recibe el aviso del reparto</b>
-      <ol style="margin:0;padding-left:20px;line-height:1.6">
-        <li>Toca el botón <b>Compartir</b> <span style="font-size:18px">⬆️</span> de abajo.</li>
+    if (esIOS && !instalada) return caj(`${cab("bell", "Recibe el aviso del reparto")}
+      <ol class="pasos">
+        <li>Toca el botón <b>Compartir</b> ${ic("share")} de abajo.</li>
         <li>Elige <b>«Añadir a pantalla de inicio»</b>.</li>
         <li>Abre <b>Mi bolsa</b> desde el icono y pulsa «Activar avisos».</li>
       </ol>`);
-    return caj(`<b>🔔 Avisos</b><p class="nota" style="margin:0">Este navegador no permite avisos. Abre este enlace con Chrome o Safari.</p>`);
+    return caj(`${cab("bell-off", "Avisos", "Este navegador no permite avisos. Abre este enlace con Chrome o Safari.")}`);
   }
-  if (Notification.permission === "denied") return caj(`<b>🔕 Avisos bloqueados</b><p class="nota" style="margin:0">Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.</p>`);
+  if (Notification.permission === "denied") return caj(`${cab("bell-off", "Avisos bloqueados", "Los has bloqueado. Actívalos en los ajustes del móvil (Notificaciones) para que te avisemos.", "naranja")}`);
   let sub = null; try { sub = await miSub(); } catch {}
   if (sub && Notification.permission === "granted") {
-    caj(`<b>✓ Avisos activados</b><p class="nota" style="margin:0">${aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso."}</p><button class="enlace" style="padding:0;text-align:left" id="btnBaja">Desactivar avisos</button>`);
+    caj(`${cab("bell", "Avisos activados", aDomicilio ? "Como te llevamos la bolsa a casa, no te preguntaremos cada semana. Si una semana no la necesitas, dínoslo aquí." : "Los miércoles a las 12:00 te preguntaremos si vienes, si aún no has respondido. Solo tienes que tocar el aviso.")}<button class="enlace suave junto" id="btnBaja">Desactivar avisos</button>`);
     document.getElementById("btnBaja").onclick = async () => { try { await sb.rpc("ig_portal_push_baja", { p_codigo: codigo, p_endpoint: sub.endpoint }); await sub.unsubscribe(); } catch {} pintarAvisos(); };
     sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: sub.toJSON() }); // refresca por si cambió
     return;
   }
-  caj(`<b>🔔 Que te avisemos</b><p class="nota" style="margin:0">${aDomicilio ? "Te mandamos al móvil los avisos del equipo." : "Te mandamos un aviso al móvil para que nos digas si vienes."} Sin dar tu teléfono.</p><button class="btn bloque grande" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota" style="margin:0">Consejo: ${esIOS ? "toca Compartir ⬆️ y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
+  caj(`${cab("bell", "Que te avisemos", (aDomicilio ? "Te mandamos al móvil los avisos del equipo." : "Te mandamos un aviso al móvil para que nos digas si vienes.") + " Sin dar tu teléfono.")}<button class="btn bloque" id="btnAvisos">Activar avisos</button>${!instalada ? `<p class="nota">Consejo: ${esIOS ? "toca Compartir " + ic("share") + " y «Añadir a pantalla de inicio»" : "en el menú ⋮ elige «Añadir a pantalla de inicio»"} para tenerlo como una app.</p>` : ""}`);
   document.getElementById("btnAvisos").onclick = async (e) => {
     e.target.disabled = true; e.target.textContent = "Activando…";
     try {
@@ -236,7 +272,7 @@ async function pintarAvisos() {
       const { error } = await sb.rpc("ig_portal_push_alta", { p_codigo: codigo, p_sub: s.toJSON() });
       if (error) throw error;
       pintarAvisos();
-    } catch (err) { console.error(err); alert("No se han podido activar los avisos. Inténtalo otra vez."); pintarAvisos(); }
+    } catch (err) { console.error(err); toast("No se han podido activar los avisos. Inténtalo otra vez.", false); pintarAvisos(); }
   };
 }
 

@@ -83,17 +83,17 @@
 
   const css = document.createElement("style");
   css.textContent = `
-    .actualizar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--tinta);color:#fff;border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:600}
+    .actualizar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--tinta);color:#fff;border-radius:20px;padding:10px 10px 10px 18px;box-shadow:0 12px 32px -8px rgba(13,32,23,.5);font-weight:650;line-height:1.3}
     .actualizar span{flex:1}
-    .actualizar button{flex:none;border:0;border-radius:12px;padding:12px 16px;min-height:44px;font-weight:800;background:#fff;color:var(--verde);cursor:pointer}
-    body:has(#vApp:not(.oculto)) .actualizar{bottom:calc(78px + env(safe-area-inset-bottom))}
+    .actualizar button{flex:none;border:0;border-radius:13px;padding:12px 16px;min-height:46px;font-weight:750;background:#fff;color:var(--verde);cursor:pointer}
+    @media(max-width:959px){body:has(#vApp:not(.oculto)) .actualizar{bottom:calc(84px + env(safe-area-inset-bottom))}}
     .con-actualizar{padding-bottom:84px}
-    .con-actualizar .toast{bottom:calc(160px + env(safe-area-inset-bottom))}`;
+    .con-actualizar .toast{bottom:calc(166px + env(safe-area-inset-bottom))}`;
   document.head.appendChild(css);
 
   if (sacar("ig_actualizada")) {
     try { sessionStorage.removeItem("ig_actualizada"); } catch {}
-    const ok = document.createElement("div"); ok.className = "toast"; ok.textContent = "App actualizada ✓";
+    const ok = document.createElement("div"); ok.className = "toast"; ok.innerHTML = (typeof ic === "function" ? ic("check") : "") + "<span>App actualizada</span>";
     document.body.appendChild(ok); setTimeout(() => ok.remove(), 2800);
   }
   addEventListener("load", mirar);

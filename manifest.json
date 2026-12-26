@@ -3,7 +3,7 @@
   "short_name": "CC Finestrat",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f6efe2",
-  "theme_color": "#2f6b4f",
+  "background_color": "#f1f5f2",
+  "theme_color": "#f1f5f2",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
