@@ -319,7 +319,6 @@ body:has(#modal:not(.oculto),.acceso:not(.oculto,:has(.portal))) .toast{bottom:0
 .acc-arte{overflow:hidden;padding-top:env(safe-area-inset-top)}
 .acc-arte img{display:block;width:100%;height:min(34vh,300px);object-fit:cover;object-position:50% 62%;mix-blend-mode:multiply}
 .acceso>.card{container-type:inline-size;border:0;background:none;padding:10px var(--m) calc(26px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
-.nombre-app small{display:block;font-size:17px;font-weight:700;margin-bottom:8px}
 .nombre-app .titular{white-space:normal;line-height:.95}
 .acceso p.sub{font-size:19px;font-weight:700;line-height:1.25;margin:14px 0 18px}
 .acceso>.card .nota{color:var(--tinta)}

@@ -170,7 +170,7 @@ async function arrancar() {
   }
   S.yo = yo;
   mostrar("vApp");
-  $("#tituloApp").innerHTML = esc(C.NOMBRE).replace(/ (?="|&quot;)/, "<br>"); // el nombre entre comillas, en su línea
+  $("#tituloApp").textContent = C.NOMBRE;
   $("#quien").innerHTML = esc(yo.nombre) + (yo.es_admin ? " · admin" : "");
   suscribir();
   await Promise.all([cargarFamilias(), cargarNotas(), cargarAvisos()]);
@@ -964,7 +964,7 @@ async function pintarHistorial() {
 
 /* ---------- EQUIPO ---------- */
 function enlaceInv(c) { return new URL("index.html?inv=" + c, location.href).href; }
-function mensajeInv(c) { return `Hola 👋 Te invito a ser voluntario de ${C.NOMBRE}.\n\n1. Entra aquí: ${enlaceInv(c)}\n2. Pulsa «Crear cuenta» y elige un usuario y una contraseña (no hace falta email).\n3. Tu código de invitación es: ${c}\n\nEl código vale 7 días y solo sirve una vez.`; }
+function mensajeInv(c) { return `Hola 👋 Te invito a ser voluntario del ${C.NOMBRE} (${C.ENTIDAD}).\n\n1. Entra aquí: ${enlaceInv(c)}\n2. Pulsa «Crear cuenta» y elige un usuario y una contraseña (no hace falta email).\n3. Tu código de invitación es: ${c}\n\nEl código vale 7 días y solo sirve una vez.`; }
 async function pintarEquipo() {
   const adm = S.yo.es_admin;
   const [{ data, error }, invs] = await Promise.all([

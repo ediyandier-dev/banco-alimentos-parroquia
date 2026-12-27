@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi bolsa">
 <link rel="manifest" id="manif" href="data:application/json,{}">
-<title>Centro Cristiano Finestrat "Banco de Alimentos" · Mi bolsa</title>
+<title>Banco de Alimentos · Mi bolsa</title>
 <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono/familias-180.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 <style>
   /* Con la familia dentro: el cartel con la pregunta, las bandas y el menú */
   .portal .portada{padding-top:max(14px,env(safe-area-inset-top))}
@@ -101,7 +101,7 @@
 <section class="acceso">
   <div class="acc-arte" id="arte"><img src="fotos/cesta.jpg" alt=""></div>
   <div class="card" id="caja">
-    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
+    <h1 class="nombre-app"><span class="titular" style="--l:12">Banco de Alimentos</span></h1>
     <p class="sub">Cargando…</p>
   </div>
 </section>
@@ -136,7 +136,7 @@ let codigo = (new URLSearchParams(location.search).get("c") || localStorage.getI
 function pedirCodigo(msg = "") {
   caja.className = "card"; document.getElementById("arte").hidden = false;
   caja.innerHTML = `
-    <h1 class="nombre-app"><small>Centro Cristiano Finestrat</small> <span class="titular" style="--l:12">"Banco de Alimentos"</span></h1>
+    <h1 class="nombre-app"><span class="titular" style="--l:12">Banco de Alimentos</span></h1>
     <p class="sub">Escribe el código que te ha dado tu persona de contacto.</p>
     <form id="f" class="pila">
       <input class="buscar grande campo-codigo centro" name="c" data-guardado aria-label="Tu código" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Ej: K7M2QX" required>
@@ -189,7 +189,7 @@ function pintar(d) {
         <img src="fotos/cesta.jpg" width="1024" height="677" alt="">
         <div class="lugar">
           ${falta ? `<span class="falta ${dias === 0 ? "hoy" : ""}">${falta}</span><br>` : ""}<b>${esc(sinReparto ? "Semana del " + fecha(d.viernes) : fecha(rep.dia))}</b>${rep.hora && !sinReparto ? `, a las ${esc(rep.hora)}` : ""}.
-          ${sinReparto ? "" : casa ? "Te la llevamos a casa." : `Recogida en ${esc(IG_CONFIG.NOMBRE)}.`}
+          ${sinReparto ? "" : casa ? "Te la llevamos a casa." : `Recogida en ${esc(IG_CONFIG.ENTIDAD)}.`}
           ${rep.cambiado && !sinReparto ? `<span class="cambio">Ojo: esta semana cambia el ${rep.dia === d.viernes ? "horario" : "día"}.</span>` : ""}
           ${estado ? `<div class="estado">${ic(estado[0])}<span>${estado[1]}</span></div>` : ""}
         </div>
