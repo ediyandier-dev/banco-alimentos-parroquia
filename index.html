@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- El panel solo ocupa index.html en el manifest: si ocupara toda la carpeta, Android creería que «Mi bolsa» ya está instalada -->
+<script>if (location.pathname.endsWith("/")) location.replace("index.html" + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffd60a">
 <meta name="apple-mobile-web-app-capable" content="yes">
