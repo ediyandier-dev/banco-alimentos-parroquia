@@ -3,7 +3,7 @@
 App web para organizar el reparto de comida de cada viernes.
 
 - `index.html`: panel de voluntarios (viernes, reparto de bolsas, familias, historial, equipo).
-- `manifest.json`: instalación del panel. Su `scope` es solo `index.html` para que Android deje instalar también «Mi bolsa» con el panel ya puesto. El de «Mi bolsa» sigue siendo toda la carpeta, porque de él dependen los avisos: no se cambia.
+- `manifest.json` y `mi-bolsa.json`: instalación del panel y de «Mi bolsa». El `scope` del panel es solo `index.html` y el de «Mi bolsa» solo `familia.html`, para que Android deje instalar las dos en cualquier orden. El service worker de los avisos usa ese mismo alcance (`familia.html`): si no coincidieran, Android dejaría de enseñar los avisos con «Mi bolsa». En iPhone sigue siendo toda la carpeta.
 - `familia.html`: portal para que cada familia confirme si viene (con su código personal).
 - `actualizar.js`: botón «Actualizar» en las dos apps. Compara los archivos abiertos con los publicados, sin número de versión que subir. Toda página nueva debe cargarlo al final.
 - `fiesta.js`: tarjeta y confeti del día del cumpleaños, para «Mi bolsa» y la vista previa del panel.
